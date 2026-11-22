@@ -2,9 +2,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { poolKey } from "../lib/pool";
 import {
-  addRecentlyPlayed,
   loadGame,
   recordResult,
+  rememberArtist,
   saveGame,
   type Attempt,
   type GameRecord,
@@ -31,7 +31,7 @@ export function useGame(puzzle: Puzzle) {
   const guess = useMutation(trpc.puzzle.guess.mutationOptions());
 
   useEffect(() => {
-    addRecentlyPlayed(puzzle.artist);
+    rememberArtist(puzzle.artist);
   }, [puzzle.artist]);
 
   const status = statusOf(record, rules.maxAttempts);

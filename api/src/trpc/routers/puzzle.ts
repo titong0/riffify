@@ -13,7 +13,7 @@ export const RULES = {
   maxAttempts: 5,
   maxSkips: 3,
   /** Seconds of audio unlocked before attempt 1, 2, 3... */
-  clipSeconds: [2, 4, 8, 16, 16],
+  clipSeconds: [0.5, 1, 2, 4, 8],
 } as const;
 
 export function audioPath(pool: Pool, date: string) {

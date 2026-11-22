@@ -49,11 +49,10 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
   sacala: {
     id: "sacala",
     name: "Sacala",
-    locale: "es-AR",
+    locale: "es",
     siteUrl: "https://sacala.pages.dev",
-    description: "Sacala - Adiviná la canción del día de cualquier artista",
-    ogDescription:
-      "Sacá la canción del día con la menor cantidad de segundos posible. Elegí cualquier artista y jugá.",
+    description: "Sacala - La canción del día de cualquier artista",
+    ogDescription: "Medio segundo de audio, cinco intentos y una canción nueva cada día, de cualquier artista.",
     ogImage: "/sacala/cover.png",
     themeColor: "#BC002D",
     fontsHref:

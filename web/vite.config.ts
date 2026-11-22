@@ -12,6 +12,9 @@ const brand = BRANDS[parseBrandId(process.env.BRAND)];
 
 export default defineConfig({
   define: { __BRAND__: JSON.stringify(brand.id) },
+  // Separate dependency caches: Riffify and Sacala dev servers run side by side and
+  // would otherwise overwrite each other's pre-bundled deps ("Outdated Optimize Dep").
+  cacheDir: `node_modules/.vite/${brand.id}`,
   plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), tailwindcss(), brandHtml(brand)],
   build: { outDir: `dist/${brand.id}`, emptyOutDir: true },
   server: {

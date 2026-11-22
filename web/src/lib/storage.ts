@@ -1,3 +1,4 @@
+import { useMemo, useSyncExternalStore } from "react";
 import { z } from "zod";
 import type { Reveal } from "./trpc";
 
@@ -48,10 +49,17 @@ export const ArtistRefSchema = z.object({
 });
 export type ArtistRef = z.infer<typeof ArtistRefSchema>;
 
-function read<T>(name: string, schema: z.ZodType<T>): T | null {
+function readRaw(name: string): string | null {
   try {
-    const raw = localStorage.getItem(key(name));
-    if (raw === null) return null;
+    return localStorage.getItem(key(name));
+  } catch {
+    return null;
+  }
+}
+
+function parse<T>(raw: string | null, schema: z.ZodType<T>): T | null {
+  if (raw === null) return null;
+  try {
     const parsed = schema.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : null;
   } catch {
@@ -59,12 +67,40 @@ function read<T>(name: string, schema: z.ZodType<T>): T | null {
   }
 }
 
+function read<T>(name: string, schema: z.ZodType<T>): T | null {
+  return parse(readRaw(name), schema);
+}
+
+/** Components subscribed with `useStored`; notified after every write in this tab. */
+const listeners = new Set<() => void>();
+
 function write<T>(name: string, value: T) {
   try {
     localStorage.setItem(key(name), JSON.stringify(value));
   } catch {
     // Private mode or full storage: the game still works, it just won't persist.
   }
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  // Other tabs fire "storage" events.
+  window.addEventListener("storage", listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+
+/**
+ * A stored value that re-renders the component when it changes, in this tab
+ * or another one. The snapshot is the raw string, which is stable between
+ * renders, and it's parsed only when it changes.
+ */
+function useStored<T>(name: string, schema: z.ZodType<T>): T | null {
+  const raw = useSyncExternalStore(subscribe, () => readRaw(name), () => null);
+  return useMemo(() => parse(raw, schema), [raw, schema]);
 }
 
 export function loadGame(poolKey: string, date: string): GameRecord {
@@ -96,16 +132,38 @@ export function recordResult(poolKey: string, date: string, won: boolean, attemp
 
 const ArtistListSchema = z.array(ArtistRefSchema);
 
-export const getFavorites = () => read("favorites", ArtistListSchema) ?? [];
-export const isFavorite = (id: number) => getFavorites().some((a) => a.id === id);
-export function toggleFavorite(artist: ArtistRef): boolean {
+const NO_ARTISTS: ArtistRef[] = [];
+
+const getFavorites = () => read("favorites", ArtistListSchema) ?? [];
+
+/** Favorite artists, kept in sync with the star buttons. */
+export function useFavorites(): ArtistRef[] {
+  return useStored("favorites", ArtistListSchema) ?? NO_ARTISTS;
+}
+
+export function useIsFavorite(id: number): boolean {
+  return useFavorites().some((a) => a.id === id);
+}
+
+export function toggleFavorite(artist: ArtistRef) {
   const favorites = getFavorites();
   const exists = favorites.some((a) => a.id === artist.id);
   write("favorites", exists ? favorites.filter((a) => a.id !== artist.id) : [...favorites, artist]);
-  return !exists;
 }
 
 export const getRecentlyPlayed = () => read("recent", ArtistListSchema) ?? [];
-export function addRecentlyPlayed(artist: ArtistRef) {
+
+/**
+ * Called when an artist's game opens: moves it to the top of the recent list
+ * and refreshes its saved name, picture and slug if it's a favorite (entries
+ * saved before slugs existed get one this way).
+ */
+export function rememberArtist(artist: ArtistRef) {
   write("recent", [artist, ...getRecentlyPlayed().filter((a) => a.id !== artist.id)].slice(0, 20));
+  const favorites = getFavorites();
+  const i = favorites.findIndex((a) => a.id === artist.id);
+  const saved = favorites[i];
+  if (saved && JSON.stringify(saved) !== JSON.stringify(artist)) {
+    write("favorites", favorites.with(i, artist));
+  }
 }

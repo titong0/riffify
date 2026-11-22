@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Game } from "../../game/useGame";
+import { formatSeconds } from "../../lib/text";
 import { errorMessage, type SongOption } from "../../lib/trpc";
 import CTA from "../common/CTA";
 import { t } from "../../i18n";
@@ -36,7 +37,7 @@ const GameControls = ({ game, options }: GameControlsProps) => {
           type="button"
           onClick={() => void game.skip()}
         >
-          {game.canSkip && game.nextSkipSeconds ? t.game.skip(game.nextSkipSeconds) : t.game.noSkips}
+          {game.canSkip && game.nextSkipSeconds ? t.game.skip(formatSeconds(game.nextSkipSeconds)) : t.game.noSkips}
         </button>
         <CTA type="submit" className="px-6 py-2 w-fit" disabled={!selected || !playing || game.pending}>
           {game.pending ? t.game.checking : t.game.guess}

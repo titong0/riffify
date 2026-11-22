@@ -61,7 +61,7 @@ export const en = {
     songPlaceholder: "Song name",
     toggleMenu: "Toggle song list",
     noMatches: "No songs match",
-    skip: (seconds: number) => `Skip (+${seconds}s)`,
+    skip: (seconds: string) => `Skip (+${seconds})`,
     noSkips: "No more skips",
     guess: "Guess",
     checking: "Checking...",
@@ -75,7 +75,7 @@ export const en = {
     howToPlay: "How to play",
     rules: [
       "A random song is chosen every day, and you have to guess it.",
-      "You get to listen to a short 2-second clip of the song.",
+      "At first you only get to hear half a second of the song.",
       "Each fail or skip unlocks more playing time to guess the song.",
     ],
   },

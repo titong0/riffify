@@ -2,6 +2,13 @@ import { chromium } from "playwright-core";
 import { access, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+// UI copy straight from the app (Node strips the TypeScript types), so the
+// clicks below keep working when the wording changes.
+import { en } from "../../web/src/i18n/en.ts";
+import { es } from "../../web/src/i18n/es.ts";
+
+const copy = { riffify: en, sacala: es };
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const out = path.join(root, "tools/screenshots/out");
@@ -84,13 +91,17 @@ async function capture(brand, viewportName, id, title, route) {
       await input.fill("a");
       await page.waitForTimeout(250);
     } else if (id === "how-to" || id === "stats") {
-      const label = id === "how-to" ? (brand === "sacala" ? "Cómo se juega" : "How to play") : (brand === "sacala" ? "Estadísticas" : "Stats");
-      await page.getByRole("button", { name: label }).click();
-      const title = id === "how-to" ? label : (brand === "sacala" ? "Tus números con este artista" : "Stats for this artist");
+      const t = copy[brand];
+      const label = id === "how-to" ? t.game.howToPlay : t.stats.open;
+      await page.getByRole("button", { name: label, exact: true }).click();
+      const title = id === "how-to" ? t.game.howToPlay : t.stats.title;
       await page.getByText(title, { exact: true }).waitFor({ state: "visible" });
     } else if (id === "result") {
-      const skip = page.getByRole("button", { name: /skip|saltear|saltar|no skips|no puedo saltar/i });
-      const skippedText = brand === "sacala" ? "Salteada" : "Skipped";
+      const t = copy[brand];
+      // "Skip (+4s)" → match the part before the seconds.
+      const skipLabel = t.game.skip("0").split("(")[0].trim();
+      const skip = page.getByRole("button", { name: new RegExp(`^(${escapeRegExp(skipLabel)}|${escapeRegExp(t.game.noSkips)})`) });
+      const skippedText = t.game.skipped;
       for (let i = 0; i < 3; i++) {
         if (await skip.isEnabled()) {
           const count = await page.getByText(skippedText, { exact: true }).count();
@@ -107,10 +118,10 @@ async function capture(brand, viewportName, id, title, route) {
         await option.click();
         await Promise.all([
           page.waitForResponse((response) => response.url().includes("puzzle.guess"), { timeout: 10_000 }),
-          page.getByRole("button", { name: /guess|arriesgar|adivinar/i }).click(),
+          page.getByRole("button", { name: t.game.guess, exact: true }).click(),
         ]);
       }
-      const resultTitle = brand === "sacala" ? "No la sacaste..." : "You lost..";
+      const resultTitle = t.result.lost;
       await page.getByText(resultTitle, { exact: true }).waitFor({ state: "visible", timeout: 12_000 });
     }
     await page.addStyleTag({

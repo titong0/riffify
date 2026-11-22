@@ -70,7 +70,8 @@ function ArtistPage() {
         <ModeSwitch slug={slug} mode={pool.mode} />
       </header>
       <BgImage url={data.artist.pictureUrl} />
-      <GameWrapper key={`${pool.mode}-${data.date}`} puzzle={data} />
+      {/* Keyed by artist too: going from one artist to another must start a fresh game. */}
+      <GameWrapper key={`${pool.artistId}-${pool.mode}-${data.date}`} puzzle={data} />
     </>
   );
 }

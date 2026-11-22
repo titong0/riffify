@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
-import { getFavorites } from "../../lib/storage";
+import { useFavorites } from "../../lib/storage";
 import { t } from "../../i18n";
 import HeardleBubble from "./HeardleBubble";
 
 const FavoritesSlider = () => {
-  const [favorites] = useState(getFavorites);
+  const favorites = useFavorites();
   const [currentIndex, setCurrentIndex] = useState(0);
   const parentRef = useRef<HTMLDivElement>(null);
 
