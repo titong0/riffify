@@ -90,8 +90,9 @@ export const en = {
     listenOn: "Listen on Deezer",
     playAll: "Play ALL SONGS",
     playAllHint: "Harder: any song can come up",
-    shareText: (artist: string, n: number, squares: string) =>
-      `I guessed today's ${artist} song in ${plural(n, "attempt", "attempts")} on Riffify ${squares}`,
+    /** `seconds` is how much audio was unlocked, already formatted ("0.5s"). */
+    shareText: (artist: string, n: number, seconds: string, squares: string) =>
+      `I guessed today's ${artist} song in ${plural(n, "attempt", "attempts")} (${seconds}) on Riffify ${squares}`,
   },
   /** Link previews (WhatsApp, X…) for artist pages, filled in by a Pages Function. */
   og: {

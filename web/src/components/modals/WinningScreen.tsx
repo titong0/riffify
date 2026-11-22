@@ -4,6 +4,7 @@ import { BsCheck, BsTwitterX } from "react-icons/bs";
 import { MdContentCopy } from "react-icons/md";
 import { site } from "../../brand/site";
 import { t } from "../../i18n";
+import { formatSeconds } from "../../lib/text";
 import { artistPath } from "../common/ArtistLink";
 import type { Attempt } from "../../lib/storage";
 import type { Puzzle, Reveal } from "../../lib/trpc";
@@ -31,7 +32,7 @@ const WinningScreen = ({ puzzle, attempts, reveal }: WinningScreenProps) => {
               title={
                 <>
                   {t.result.guessedIn} <span className="font-bold">{attempts.length}</span>{" "}
-                  {t.result.attempts(attempts.length)}
+                  {t.result.attempts(attempts.length)} ({secondsHeard(puzzle, attempts.length)})
                 </>
               }
             />
@@ -70,9 +71,20 @@ const WinningScreen = ({ puzzle, attempts, reveal }: WinningScreenProps) => {
 function shareText(puzzle: Puzzle, attempts: Attempt[]) {
   const artist = puzzle.artist.name + (puzzle.pool.mode === "all" ? t.artist.allSuffix : "");
   return {
-    text: t.result.shareText(artist, attempts.length, squares(attempts, puzzle.rules.maxAttempts)),
+    text: t.result.shareText(
+      artist,
+      attempts.length,
+      secondsHeard(puzzle, attempts.length),
+      squares(attempts, puzzle.rules.maxAttempts),
+    ),
     url: location.origin + artistPath(puzzle.artist.slug, puzzle.pool.mode),
   };
+}
+
+/** Audio unlocked on the winning attempt: "0.5s" on the first, "8s" on the last. */
+function secondsHeard(puzzle: Puzzle, attempts: number): string {
+  const { clipSeconds } = puzzle.rules;
+  return formatSeconds(clipSeconds[attempts - 1] ?? clipSeconds.at(-1) ?? 0);
 }
 
 function squares(attempts: Attempt[], maxAttempts: number) {

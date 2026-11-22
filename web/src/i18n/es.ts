@@ -87,8 +87,8 @@ export const es: Messages = {
     listenOn: "Escuchar en Deezer",
     playAll: "Jugar con TODAS LAS CANCIONES",
     playAllHint: "Más difícil: puede salir cualquier canción",
-    shareText: (artist: string, n: number, squares: string) =>
-      `Saqué la canción de hoy de ${artist} en ${intentos(n)} en Sacala ${squares}`,
+    shareText: (artist: string, n: number, seconds: string, squares: string) =>
+      `Saqué la canción de hoy de ${artist} en ${intentos(n)} (${seconds}) en Sacala ${squares}`,
   },
   og: {
     artistDescription: (_name: string) => "¿Cuál es la de hoy?",
