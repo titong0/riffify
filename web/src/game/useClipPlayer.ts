@@ -43,17 +43,33 @@ export function useClipPlayer(src: string, limitSeconds: number) {
     setPosition(0);
   }, []);
 
-  // Follow playback and cut it at the unlocked limit.
+  // Follow playback and cut it at the unlocked limit. requestAnimationFrame
+  // drives the progress bar but stops running in background tabs, so the cut
+  // also listens to `timeupdate` (which keeps firing there) and playback is
+  // stopped outright when the tab is hidden.
   useEffect(() => {
     if (!playing) return;
+    const audio = audioRef.current;
+    if (!audio) return;
+    const overLimit = () => audio.currentTime >= limitRef.current;
     let frame = requestAnimationFrame(function tick() {
-      const audio = audioRef.current;
-      if (!audio) return;
-      if (audio.currentTime >= limitRef.current) return stop();
+      if (overLimit()) return stop();
       setPosition(audio.currentTime);
       frame = requestAnimationFrame(tick);
     });
-    return () => cancelAnimationFrame(frame);
+    const onTimeUpdate = () => {
+      if (overLimit()) stop();
+    };
+    const onVisibility = () => {
+      if (document.hidden) stop();
+    };
+    audio.addEventListener("timeupdate", onTimeUpdate);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      cancelAnimationFrame(frame);
+      audio.removeEventListener("timeupdate", onTimeUpdate);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [playing, stop]);
 
   const toggle = useCallback(async () => {
