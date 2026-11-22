@@ -22,7 +22,7 @@ const WinningScreen = ({ puzzle, attempts, reveal }: WinningScreenProps) => {
         <AlertDialog.Overlay className="bg-overlay animate-[fade-in_300ms] fixed inset-0 z-40" />
         <AlertDialog.Content aria-describedby={undefined}>
           <AlertDialogWrapper>
-            <AlertDialog.Title className="my-2 text-2xl font-bold text-center">{t.result.won}</AlertDialog.Title>
+            <AlertDialog.Title className="text-2xl font-bold text-center">{t.result.won}</AlertDialog.Title>
             <SongSnippet
               reveal={reveal}
               audioUrl={puzzle.audioUrl}
@@ -33,7 +33,7 @@ const WinningScreen = ({ puzzle, attempts, reveal }: WinningScreenProps) => {
                 </>
               }
             />
-            <div className="flex items-center w-full py-2 border-t-4 border-ink justify-evenly">
+            <div className="flex flex-wrap items-center w-full gap-3 py-3 border-t-4 border-ink justify-evenly">
               <a
                 target="_blank"
                 rel="noreferrer"
@@ -55,7 +55,7 @@ const WinningScreen = ({ puzzle, attempts, reveal }: WinningScreenProps) => {
               </button>
             </div>
             <AlertDialog.Cancel asChild>
-              <CTA className="w-full p-1">{t.common.ok}</CTA>
+              <CTA className="w-full p-2">{t.common.ok}</CTA>
             </AlertDialog.Cancel>
           </AlertDialogWrapper>
         </AlertDialog.Content>

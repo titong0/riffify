@@ -12,12 +12,12 @@ const ArtistResultItem = ({ artist }: { artist: ArtistResult }) => (
         width={50}
         height={50}
         loading="lazy"
-        className="rounded-full"
+        className="rounded-full shrink-0"
         alt=""
       />
-      <div className="items-center justify-between w-full mx-2 sm:flex">
-        <span className="w-fit">{artist.name}</span>
-        <div className="text-xs text-muted">{t.search.fans(formatCount(artist.fans))}</div>
+      <div className="items-center justify-between flex-1 min-w-0 gap-3 mx-3 sm:flex">
+        <span className="block break-words">{artist.name}</span>
+        <div className="text-xs text-muted shrink-0">{t.search.fans(formatCount(artist.fans))}</div>
       </div>
     </div>
   </Link>

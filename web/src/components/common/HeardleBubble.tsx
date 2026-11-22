@@ -8,9 +8,11 @@ const HeardleBubble = ({ artist }: { artist: ArtistRef }) => (
     to="/artist/$artistId"
     params={{ artistId: String(artist.id) }}
   >
-    <h4 className="absolute z-10 font-bold font-display -translate-x-1/2 -translate-y-1/2 left-1/2 top-1/2">{artist.name}</h4>
+    <h4 className="absolute inset-0 z-10 flex items-center justify-center p-3 font-bold text-center break-words pointer-events-none font-display text-balance">
+      {artist.name}
+    </h4>
     <img
-      className="w-full transition-opacity opacity-20 hover:opacity-40"
+      className="object-cover w-full transition-opacity aspect-square opacity-20 hover:opacity-40"
       referrerPolicy="no-referrer"
       src={artist.pictureUrl}
       alt={artist.name}

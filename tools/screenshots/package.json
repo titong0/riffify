@@ -1,0 +1,11 @@
+{
+  "name": "screenshots",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "shots": "node ./run.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.49.1"
+  }
+}

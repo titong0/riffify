@@ -1,16 +1,19 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { BsSearch } from "react-icons/bs";
+import { twMerge } from "tailwind-merge";
 
-/** Inline "change artist" search shown in page headers. */
-const SearchBar = ({ artistName }: { artistName: string }) => {
+/**
+ * Inline "change artist" search shown in page headers. Long names wrap (at most
+ * two lines, balanced) instead of pushing the rest of the header off screen.
+ */
+const SearchBar = ({ artistName, className }: { artistName: string; className?: string }) => {
   const [showInput, setShowInput] = useState(false);
   const navigate = useNavigate();
   return (
-    <div className="inline text-center py-7">
+    <div className={twMerge("min-w-0 max-w-full", showInput && "flex-1", className)}>
       {showInput ? (
         <form
-          className="flex ml-auto"
           onSubmit={(e) => {
             e.preventDefault();
             const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
@@ -21,17 +24,19 @@ const SearchBar = ({ artistName }: { artistName: string }) => {
             autoFocus
             name="q"
             defaultValue={artistName}
-            className="p-1 my-2 mr-2 transition rounded-box bg-surface/60 focus:border text-ink animate-weigthen"
+            enterKeyHint="search"
+            className="w-full min-w-0 px-2 py-1 transition border-2 border-transparent rounded-box bg-surface/60 focus:border-current text-ink animate-weigthen"
             type="text"
           />
         </form>
       ) : (
         <button
           onClick={() => setShowInput(true)}
-          className="flex items-center justify-between px-2 mr-2 border-2 bg-surface/60"
+          title={artistName}
+          className="flex items-center max-w-full gap-2 px-2 py-0.5 text-center border-2 bg-surface/60"
         >
-          {artistName}
-          <BsSearch className="ml-2" size={15} />
+          <span className="min-w-0 break-words line-clamp-2 text-balance">{artistName}</span>
+          <BsSearch className="shrink-0" size={15} />
         </button>
       )}
     </div>

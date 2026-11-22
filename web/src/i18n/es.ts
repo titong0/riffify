@@ -84,7 +84,7 @@ export const es: Messages = {
     attempts: (n: number) => (n === 1 ? "intento" : "intentos"),
     share: "Compartí tu resultado",
     copy: "Copiar resultado",
-    listenOn: "Escuchala en Deezer ↗",
+    listenOn: "Escuchala en Deezer",
     shareText: (artist: string, n: number, squares: string) =>
       `Saqué la canción de hoy de ${artist} en ${intentos(n)} en Sacala ${squares}`,
   },

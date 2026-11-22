@@ -13,6 +13,7 @@ const GameControls = ({ game, options }: GameControlsProps) => {
 
   return (
     <form
+      className="flex flex-col gap-2 px-2"
       onSubmit={async (e) => {
         e.preventDefault();
         if (!selected) return;
@@ -27,17 +28,17 @@ const GameControls = ({ game, options }: GameControlsProps) => {
         onSelect={setSelected}
         disabled={!playing}
       />
-      {game.error && <p className="px-2 text-sm text-danger">{errorMessage(game.error)}</p>}
-      <div className="flex justify-between w-full p-2">
+      {game.error && <p className="text-sm text-danger">{errorMessage(game.error)}</p>}
+      <div className="flex items-center justify-between w-full gap-2">
         <button
-          className="p-2 border border-current rounded-box enabled:hover:bg-hover disabled:opacity-50"
+          className="px-3 py-2 border border-current rounded-box enabled:hover:bg-hover disabled:opacity-50"
           disabled={!game.canSkip || game.pending}
           type="button"
           onClick={() => void game.skip()}
         >
           {game.canSkip && game.nextSkipSeconds ? t.game.skip(game.nextSkipSeconds) : t.game.noSkips}
         </button>
-        <CTA type="submit" className="p-2 px-6 w-fit" disabled={!selected || !playing || game.pending}>
+        <CTA type="submit" className="px-6 py-2 w-fit" disabled={!selected || !playing || game.pending}>
           {game.pending ? t.game.checking : t.game.guess}
         </CTA>
       </div>

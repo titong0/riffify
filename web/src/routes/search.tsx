@@ -28,7 +28,7 @@ function Results({ q }: { q: string }) {
     <div className="flex justify-center w-full">
       <div className="flex flex-col w-full max-w-2xl">
         <title>{t.search.resultsTitle(q)}</title>
-        <h2 className="flex items-center justify-center gap-2 my-2 font-bold text-center text-xl">
+        <h2 className="flex flex-wrap items-center justify-center px-3 my-5 text-xl font-bold text-center gap-x-2 gap-y-1">
           {t.search.resultsFor} <SearchBar artistName={q} />
         </h2>
         <div className="animate-[fade-in_1s_ease-in]">
@@ -45,7 +45,7 @@ function NoResults({ q }: { q: string }) {
   return (
     <div className="flex justify-center w-full">
       <div className="flex flex-col items-center w-full max-w-2xl">
-        <h2 className="my-8 font-bold text-center text-xl">
+        <h2 className="px-3 my-8 text-xl font-bold text-center">
           <span className="text-danger">{t.search.noResults}</span> {t.search.noResultsFor(q)}
         </h2>
         <BackButton />

@@ -15,9 +15,8 @@ export const HeardleExplanationDisplay = () => (
         <AlertDialogWrapper>
           <AlertDialog.Title className="text-2xl font-bold text-center">{t.explainer.title}</AlertDialog.Title>
           <HeardleExplanation />
-          <div className="h-6" />
           <AlertDialog.Action asChild>
-            <CTA className="w-full p-1">{t.common.ok}</CTA>
+            <CTA className="w-full p-2">{t.common.ok}</CTA>
           </AlertDialog.Action>
         </AlertDialogWrapper>
       </AlertDialog.Content>
@@ -28,8 +27,8 @@ export const HeardleExplanationDisplay = () => (
 const HeardleExplanation = () => {
   const [daily, everyone, guess, compare] = t.explainer.items;
   return (
-    <div className="w-full h-full sm:px-8 sm:grid min-h-96">
-      <ul className="flex flex-col justify-around pl-5 my-2 list-disc">
+    <div className="w-full sm:px-4">
+      <ul className="flex flex-col gap-3 pl-5 my-2 list-disc">
         <li>{daily}</li>
         <li>
           {everyone}{" "}

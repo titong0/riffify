@@ -133,8 +133,8 @@ function RecentTab() {
           params={{ artistId: String(artist.id) }}
         >
           <div className="flex items-center p-2 hover:bg-hover">
-            <img src={artist.pictureUrl} referrerPolicy="no-referrer" className="h-8 rounded-full" alt="" />
-            <span className="mx-2">{artist.name}</span>
+            <img src={artist.pictureUrl} referrerPolicy="no-referrer" className="rounded-full size-8 shrink-0" alt="" />
+            <span className="min-w-0 mx-2 break-words">{artist.name}</span>
           </div>
         </Link>
       ))}

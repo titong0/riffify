@@ -11,16 +11,16 @@ import { Instructions } from "./modals/Instructions";
 type GameProps = { puzzle: Puzzle; game: GameState; resultScreen: React.ReactNode };
 
 const Game = ({ puzzle, game, resultScreen }: GameProps) => (
-  <div className="flex flex-col items-center w-full gap-4 mb-8">
+  <div className="flex flex-col items-center w-full gap-4 mt-2 mb-8">
     <div className="w-full max-w-lg">
       {resultScreen}
-      <div className="flex justify-between px-2">
+      <div className="flex items-center justify-between px-2">
         <Instructions />
         <ArtistStatsDisplay pool={puzzle.pool} />
         <StarButton artist={puzzle.artist} />
       </div>
       <FailsDisplay attempts={game.attempts} maxAttempts={puzzle.rules.maxAttempts} />
-      <section className="py-2">
+      <section className="flex flex-col gap-3 py-2">
         <Player src={puzzle.audioUrl} clipSeconds={puzzle.rules.clipSeconds} unlockedSeconds={game.unlockedSeconds} />
         <GameControls game={game} options={puzzle.options} />
       </section>

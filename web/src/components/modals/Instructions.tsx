@@ -15,16 +15,16 @@ export const Instructions = () => (
     </AlertDialog.Trigger>
     <AlertDialog.Portal>
       <AlertDialog.Overlay className="bg-overlay animate-[fade-in_300ms] fixed inset-0 z-40" />
-      <AlertDialog.Content className="h-72" aria-describedby={undefined}>
+      <AlertDialog.Content aria-describedby={undefined}>
         <AlertDialogWrapper>
-          <AlertDialog.Title className="my-2 text-2xl font-bold text-center">{t.game.howToPlay}</AlertDialog.Title>
-          <div className="flex items-center h-full">
-            <ul className="flex flex-col justify-around my-auto h-4/6">
+          <AlertDialog.Title className="text-2xl font-bold text-center">{t.game.howToPlay}</AlertDialog.Title>
+          <div className="flex items-center w-full">
+            <ul className="flex flex-col gap-5 my-3">
               {t.game.rules.map((rule, i) => {
                 const Icon = ICONS[i] ?? BsMusicNote;
                 return (
                   <li key={rule} className="flex items-center gap-3">
-                    <Icon size={40} className="shrink-0 text-accent" />
+                    <Icon size={34} className="shrink-0 text-accent" />
                     {rule}
                   </li>
                 );
@@ -32,7 +32,7 @@ export const Instructions = () => (
             </ul>
           </div>
           <AlertDialog.Action asChild>
-            <CTA className="w-full p-1">{t.common.ok}</CTA>
+            <CTA className="w-full p-2">{t.common.ok}</CTA>
           </AlertDialog.Action>
         </AlertDialogWrapper>
       </AlertDialog.Content>

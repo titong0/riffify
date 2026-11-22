@@ -14,10 +14,10 @@ const FailScreen = ({ puzzle, reveal }: { puzzle: Puzzle; reveal: Reveal }) => {
         <AlertDialog.Overlay className="bg-overlay animate-[fade-in_300ms] fixed inset-0 z-40" />
         <AlertDialog.Content aria-describedby={undefined}>
           <AlertDialogWrapper>
-            <AlertDialog.Title className="my-2 text-2xl font-bold text-center">{t.result.lost}</AlertDialog.Title>
+            <AlertDialog.Title className="text-2xl font-bold text-center">{t.result.lost}</AlertDialog.Title>
             <SongSnippet reveal={reveal} audioUrl={puzzle.audioUrl} title={t.result.lostSubtitle} />
             <AlertDialog.Cancel asChild>
-              <CTA className="w-full p-1">{t.common.ok}</CTA>
+              <CTA className="w-full p-2">{t.common.ok}</CTA>
             </AlertDialog.Cancel>
           </AlertDialogWrapper>
         </AlertDialog.Content>

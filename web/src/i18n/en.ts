@@ -87,7 +87,7 @@ export const en = {
     attempts: (n: number): string => (n === 1 ? "attempt" : "attempts"),
     share: "Post your score",
     copy: "Copy result",
-    listenOn: "Listen on Deezer ↗",
+    listenOn: "Listen on Deezer",
     shareText: (artist: string, n: number, squares: string) =>
       `I guessed today's ${artist} song in ${plural(n, "attempt", "attempts")} on Riffify ${squares}`,
   },

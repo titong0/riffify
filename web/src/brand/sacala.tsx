@@ -29,7 +29,7 @@ const Disc = () => (
 const Hero = () => {
   const { tagline } = es.home;
   return (
-    <header className="flex flex-col items-center my-10 text-center">
+    <header className="flex flex-col items-center px-4 my-10 text-center">
       <Disc />
       <h1 className="mt-8 text-5xl font-extrabold tracking-[0.35em] pl-[0.35em] font-display">SACALA</h1>
       <p className="flex items-center gap-3 mt-2 text-xs tracking-[0.4em] uppercase text-accent before:h-px before:w-10 before:bg-accent after:h-px after:w-10 after:bg-accent">

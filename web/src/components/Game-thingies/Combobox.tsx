@@ -1,5 +1,5 @@
 import { useCombobox } from "downshift";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { fold } from "../../lib/text";
 import { t } from "../../i18n";
 import type { SongOption } from "../../lib/trpc";
@@ -17,6 +17,7 @@ const MAX_VISIBLE = 50;
 
 const Combobox = ({ options, excludedIds, selected, onSelect, disabled }: ComboProps) => {
   const [inputValue, setInputValue] = useState("");
+  const anchorRef = useRef<HTMLDivElement>(null);
   const searchable = useMemo(() => options.map((song) => ({ song, folded: fold(song.title) })), [options]);
   const items = useMemo(() => {
     const query = fold(inputValue.trim());
@@ -39,42 +40,108 @@ const Combobox = ({ options, excludedIds, selected, onSelect, disabled }: ComboP
       },
       onSelectedItemChange: ({ selectedItem }) => onSelect(selectedItem ?? null),
     });
+  const placement = useMenuPlacement(anchorRef, isOpen);
 
   return (
-    <div className="relative mb-4">
-      <div className="flex flex-col gap-1">
-        <label className="mb-1 text-center" {...getLabelProps()}>
-          {t.game.soundsLike}
-        </label>
-        <div className="flex shadow-xs bg-transparent border gap-0.5">
+    <div className="flex flex-col gap-1">
+      <label className="text-sm text-center text-muted" {...getLabelProps()}>
+        {t.game.soundsLike}
+      </label>
+      <div className="relative" ref={anchorRef}>
+        <div className="flex border shadow-xs bg-surface/40">
           <input
             placeholder={t.game.songPlaceholder}
-            className="w-full p-1.5 bg-transparent placeholder:text-faint"
+            className="w-full min-w-0 p-2 bg-transparent placeholder:text-faint"
+            enterKeyHint="done"
+            autoComplete="off"
             disabled={disabled}
             {...getInputProps()}
           />
-          <button aria-label={t.game.toggleMenu} className="px-2" type="button" disabled={disabled} {...getToggleButtonProps()}>
+          <button aria-label={t.game.toggleMenu} className="px-3" type="button" disabled={disabled} {...getToggleButtonProps()}>
             {isOpen ? <>&#8593;</> : <>&#8595;</>}
           </button>
         </div>
+        <ul
+          {...getMenuProps()}
+          style={{ maxHeight: placement.maxHeight }}
+          className={`absolute z-20 w-full p-0 overflow-y-auto overscroll-contain shadow-md bg-menu text-on-menu ${
+            placement.up ? "bottom-full mb-1" : "top-full mt-1"
+          } ${isOpen ? "" : "hidden"}`}
+        >
+          {isOpen &&
+            items.map((song, index) => (
+              <li
+                className={`${highlightedIndex === index ? "bg-menu-hi" : ""} ${
+                  selected?.id === song.id ? "font-bold" : ""
+                } py-2.5 px-3 shadow-xs`}
+                key={song.id}
+                {...getItemProps({ item: song, index })}
+              >
+                {song.title}
+              </li>
+            ))}
+          {isOpen && items.length === 0 && <li className="px-3 py-2 text-faint">{t.game.noMatches}</li>}
+        </ul>
       </div>
-      <ul {...getMenuProps()} className="absolute z-50 w-full p-0 overflow-y-auto shadow-md bg-menu text-on-menu max-h-80">
-        {isOpen &&
-          items.map((song, index) => (
-            <li
-              className={`${highlightedIndex === index ? "bg-menu-hi" : ""} ${
-                selected?.id === song.id ? "font-bold" : ""
-              } py-2 px-3 shadow-xs`}
-              key={song.id}
-              {...getItemProps({ item: song, index })}
-            >
-              {song.title}
-            </li>
-          ))}
-        {isOpen && items.length === 0 && <li className="px-3 py-2 text-faint">{t.game.noMatches}</li>}
-      </ul>
     </div>
   );
 };
+
+/** Tallest the menu gets (20rem), and the room below the input under which it opens upward instead. */
+const MENU_MAX = 320;
+const MENU_MIN_BELOW = 240;
+const MENU_MIN = 120;
+const EDGE_GAP = 8;
+
+/**
+ * Opens the menu where it fits on screen. Phones show the input near the bottom
+ * and the virtual keyboard shrinks the visible area (window.visualViewport), so
+ * the room is measured against what's actually visible, under the fixed nav bar,
+ * and re-measured while the menu is open.
+ */
+function useMenuPlacement(anchorRef: RefObject<HTMLElement | null>, open: boolean) {
+  const [placement, setPlacement] = useState({ up: false, maxHeight: MENU_MAX });
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const viewport = window.visualViewport;
+    const update = () => {
+      const anchor = anchorRef.current?.getBoundingClientRect();
+      if (!anchor) return;
+      const visibleTop = viewport?.offsetTop ?? 0;
+      const visibleBottom = visibleTop + (viewport?.height ?? window.innerHeight);
+      const navBottom = document.querySelector(".nav-bar")?.getBoundingClientRect().bottom ?? 0;
+      const below = visibleBottom - anchor.bottom - EDGE_GAP;
+      const above = anchor.top - Math.max(visibleTop, navBottom) - EDGE_GAP;
+      const up = below < MENU_MIN_BELOW && above > below;
+      const maxHeight = Math.round(Math.min(MENU_MAX, Math.max(MENU_MIN, up ? above : below)));
+      setPlacement((prev) => (prev.up === up && prev.maxHeight === maxHeight ? prev : { up, maxHeight }));
+    };
+    // When the keyboard opens, keep the input on screen (browsers usually do this already).
+    const onViewportResize = () => {
+      const anchor = anchorRef.current;
+      const rect = anchor?.getBoundingClientRect();
+      const visibleTop = viewport?.offsetTop ?? 0;
+      const visibleBottom = visibleTop + (viewport?.height ?? window.innerHeight);
+      if (anchor && rect && (rect.bottom > visibleBottom || rect.top < visibleTop)) {
+        anchor.scrollIntoView({ block: "end" });
+      }
+      update();
+    };
+    update();
+    viewport?.addEventListener("resize", onViewportResize);
+    viewport?.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      viewport?.removeEventListener("resize", onViewportResize);
+      viewport?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update);
+    };
+  }, [anchorRef, open]);
+
+  return placement;
+}
 
 export default Combobox;

@@ -40,10 +40,14 @@ function ArtistPage() {
   return (
     <>
       <title>{t.artist.pageTitle(data.artist.name)}</title>
-      <div className="flex items-center justify-center w-full text-2xl">
-        <SearchBar artistName={data.artist.name} /> {t.artist.heading}
-      </div>
-      <ModeSwitch artistId={pool.artistId} mode={pool.mode} />
+      <header className="flex flex-col items-center w-full max-w-lg gap-3 px-3 pt-5 pb-1 mx-auto">
+        {/* The name shrinks and wraps (two lines at most); the heading stays beside it. */}
+        <div className="flex items-center justify-center w-full gap-2 text-lg leading-snug sm:text-2xl">
+          <SearchBar artistName={data.artist.name} />
+          <span className="shrink-0">{t.artist.heading}</span>
+        </div>
+        <ModeSwitch artistId={pool.artistId} mode={pool.mode} />
+      </header>
       <BgImage url={data.artist.pictureUrl} />
       <GameWrapper key={`${pool.mode}-${data.date}`} puzzle={data} />
     </>
@@ -56,14 +60,14 @@ function ModeSwitch({ artistId, mode }: { artistId: number; mode: Mode }) {
     { value: "all", label: t.artist.modes.all },
   ];
   return (
-    <div className="flex justify-center gap-2 mb-2 text-sm">
+    <div className="flex flex-wrap justify-center gap-2 text-xs sm:text-sm">
       {options.map((option) => (
         <Link
           key={option.value}
           to="/artist/$artistId"
           params={{ artistId: String(artistId) }}
           search={{ mode: option.value }}
-          className={`px-3 py-1 border rounded-full ${
+          className={`px-3 py-1 border rounded-full whitespace-nowrap ${
             option.value === mode ? "bg-ink text-surface border-ink" : "border-current opacity-70 hover:opacity-100"
           }`}
         >

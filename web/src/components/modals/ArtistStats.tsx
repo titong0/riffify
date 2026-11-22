@@ -22,9 +22,8 @@ export const ArtistStatsDisplay = ({ pool }: { pool: Pool }) => (
             {pool.mode === "all" ? t.artist.allSuffix : ""}
           </AlertDialog.Title>
           <Stats pool={pool} />
-          <div className="h-6" />
           <AlertDialog.Action asChild>
-            <CTA className="w-full p-1">{t.common.ok}</CTA>
+            <CTA className="w-full p-2">{t.common.ok}</CTA>
           </AlertDialog.Action>
         </AlertDialogWrapper>
       </AlertDialog.Content>
@@ -34,15 +33,15 @@ export const ArtistStatsDisplay = ({ pool }: { pool: Pool }) => (
 
 const Stats = ({ pool }: { pool: Pool }) => {
   const [stats] = useState(() => loadStats(poolKey(pool)));
-  if (!stats) return <div className="flex items-center h-full">{t.stats.empty}</div>;
+  if (!stats) return <p className="py-8 text-center">{t.stats.empty}</p>;
 
   const totalWins = stats.attemptsToWin.reduce((a, b) => a + b, 0) || 1;
   const played = stats.wins + stats.losses;
   return (
-    <div className="w-full h-full grid-cols-2 gap-8 sm:px-8 sm:grid min-h-96">
-      <div className="h-60 sm:h-full">
+    <div className="w-full grid-cols-2 gap-8 sm:px-4 sm:grid sm:min-h-72">
+      <div className="flex flex-col h-52 sm:h-full">
         <h4 className="w-full text-center">{t.stats.attemptsNeeded}</h4>
-        <div className="grid items-end w-full h-full grid-cols-5 gap-1 py-3">
+        <div className="grid items-end flex-1 w-full min-h-0 grid-cols-5 gap-1 py-3">
           {stats.attemptsToWin.map((count, idx) => (
             <div className="flex flex-col items-center justify-end h-full" key={idx}>
               <div
@@ -56,7 +55,7 @@ const Stats = ({ pool }: { pool: Pool }) => {
           ))}
         </div>
       </div>
-      <div className="flex justify-around w-full pt-2 mt-4 border-t-4 sm:justify-start sm:flex-col">
+      <div className="flex justify-around w-full gap-2 pt-2 mt-2 text-center border-t-4 sm:mt-0 sm:text-left sm:justify-start sm:flex-col">
         <div className="flex flex-col sm:flex-row sm:gap-1">
           {t.stats.won} <span>{stats.wins}</span>
         </div>
