@@ -9,6 +9,7 @@ import type { Attempt } from "../../lib/storage";
 import type { Puzzle, Reveal } from "../../lib/trpc";
 import AlertDialogWrapper from "../common/AlertDialogWrapper";
 import CTA from "../common/CTA";
+import PlayAllLink from "./PlayAllLink";
 import SongSnippet from "./SongSnippet";
 
 type WinningScreenProps = { puzzle: Puzzle; attempts: Attempt[]; reveal: Reveal };
@@ -55,6 +56,7 @@ const WinningScreen = ({ puzzle, attempts, reveal }: WinningScreenProps) => {
                 {copied ? <BsCheck size={20} /> : <MdContentCopy size={20} />}
               </button>
             </div>
+            <PlayAllLink puzzle={puzzle} />
             <AlertDialog.Cancel asChild>
               <CTA className="w-full p-2">{t.common.ok}</CTA>
             </AlertDialog.Cancel>

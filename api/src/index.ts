@@ -4,6 +4,7 @@ import type { Db } from "./db/client";
 import { createDb } from "./db/connect";
 import { createDeezerClient, type DeezerClient } from "./deezer/client";
 import { audioRoutes } from "./routes/audio";
+import { ogRoutes } from "./routes/og";
 import type { Context } from "./trpc/init";
 import { appRouter } from "./trpc/router";
 
@@ -21,6 +22,7 @@ app.use("*", async (c, next) => {
 app.get("/health", (c) => c.json({ ok: true }));
 
 app.route("/audio", audioRoutes);
+app.route("/", ogRoutes);
 
 app.use(
   "/trpc/*",

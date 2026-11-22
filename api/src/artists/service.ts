@@ -151,3 +151,26 @@ async function lookupSlug(db: Db, slug: string): Promise<ResolvedArtist | null> 
   if (!row) return null;
   return { artistId: row.artistId, slug: (await canonicalSlug(db, row.artistId)) ?? row.slug };
 }
+
+export interface ArtistProfile {
+  id: number;
+  slug: string;
+  name: string;
+  pictureUrl: string;
+}
+
+/** Name and picture for share previews; Deezer is asked only for artists we haven't imported. */
+export async function artistProfile(deps: Deps, ref: string): Promise<ArtistProfile | null> {
+  const resolved = await resolveArtist(deps, ref);
+  if (!resolved) return null;
+  const stored = await deps.db.query.artists.findFirst({ where: eq(artists.id, resolved.artistId) });
+  if (stored) return { id: stored.id, slug: resolved.slug, name: stored.name, pictureUrl: stored.pictureUrl };
+  const remote = await deps.deezer.getArtist(resolved.artistId);
+  if (!remote) return null;
+  return {
+    id: remote.id,
+    slug: resolved.slug,
+    name: remote.name,
+    pictureUrl: remote.picture_xl ?? remote.picture_medium,
+  };
+}

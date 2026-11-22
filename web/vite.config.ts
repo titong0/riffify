@@ -34,7 +34,7 @@ function brandHtml(brand: BrandConfig): Plugin {
   const head = [
     `<title>${escape(brand.name)}</title>`,
     `<meta name="description" content="${escape(brand.description)}" />`,
-    `<meta property="og:title" content="${escape(brand.description)}" />`,
+    `<meta property="og:title" content="${escape(brand.ogTitle)}" />`,
     `<meta property="og:description" content="${escape(brand.ogDescription)}" />`,
     `<meta property="og:image" content="${brand.siteUrl}${brand.ogImage}" />`,
     `<meta property="og:site_name" content="${escape(brand.name)}" />`,

@@ -15,6 +15,7 @@ export interface BrandConfig {
   locale: string;
   siteUrl: string;
   description: string;
+  ogTitle: string;
   ogDescription: string;
   /** Path under `public/`. */
   ogImage: string;
@@ -34,6 +35,7 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
     locale: "en",
     siteUrl: "https://riffify.pages.dev",
     description: "Riffify - Play heardle for any artist you want",
+    ogTitle: "Riffify - Play heardle for any artist you want",
     ogDescription: "Guess the song of the day with as few seconds as possible. Choose any artist and start playing.",
     ogImage: "/riffify/cover.png",
     themeColor: "#332B47",
@@ -51,8 +53,9 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
     name: "Sacala",
     locale: "es",
     siteUrl: "https://sacala.pages.dev",
-    description: "Sacala - La canción del día de cualquier artista",
-    ogDescription: "Medio segundo de audio, cinco intentos y una canción nueva cada día, de cualquier artista.",
+    description: "Sacala · La canción de hoy",
+    ogTitle: "Sacala",
+    ogDescription: "La canción de hoy.",
     ogImage: "/sacala/cover.png",
     themeColor: "#BC002D",
     fontsHref:

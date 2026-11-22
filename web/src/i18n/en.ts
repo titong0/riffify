@@ -16,7 +16,7 @@ export const en = {
   nav: { home: "Home", support: "Support Riffify" },
   home: {
     title: "Riffify",
-    kicker: "One song a day",
+    kicker: "Today's song",
     tagline: { before: "Play", word: "heardle", after: "for", any: "any", end: "artist you want!" },
   },
   explainer: {
@@ -88,8 +88,14 @@ export const en = {
     share: "Post your score",
     copy: "Copy result",
     listenOn: "Listen on Deezer",
+    playAll: "Play ALL SONGS",
+    playAllHint: "Harder: any song can come up",
     shareText: (artist: string, n: number, squares: string) =>
       `I guessed today's ${artist} song in ${plural(n, "attempt", "attempts")} on Riffify ${squares}`,
+  },
+  /** Link previews (WhatsApp, X…) for artist pages, filled in by a Pages Function. */
+  og: {
+    artistDescription: (name: string) => `Guess today's ${name} song with as few seconds as possible.`,
   },
   stats: {
     open: "Stats",

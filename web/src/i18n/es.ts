@@ -13,7 +13,7 @@ export const es: Messages = {
   nav: { home: "Inicio", support: "Apoyar a Sacala" },
   home: {
     title: "Sacala",
-    kicker: "Una canción cada día",
+    kicker: "La canción de hoy",
     tagline: { before: "La", word: "canción del día", after: "de", any: "cualquier", end: "artista" },
   },
   explainer: {
@@ -85,8 +85,13 @@ export const es: Messages = {
     share: "Compartir resultado",
     copy: "Copiar resultado",
     listenOn: "Escuchar en Deezer",
+    playAll: "Jugar con TODAS LAS CANCIONES",
+    playAllHint: "Más difícil: puede salir cualquier canción",
     shareText: (artist: string, n: number, squares: string) =>
       `Saqué la canción de hoy de ${artist} en ${intentos(n)} en Sacala ${squares}`,
+  },
+  og: {
+    artistDescription: (_name: string) => "¿Cuál es la de hoy?",
   },
   stats: {
     open: "Estadísticas",
