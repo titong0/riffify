@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": "redirect",
+  "redirects": [
+    { "source": "/", "destination": "https://riffify.pages.dev/", "permanent": true },
+    { "source": "/funding", "destination": "https://riffify.pages.dev/funding", "permanent": true },
+    { "source": "/search/:artist", "destination": "https://riffify.pages.dev/search?q=:artist", "permanent": true },
+    { "source": "/:path*", "destination": "https://riffify.pages.dev/", "permanent": true }
+  ]
+}
