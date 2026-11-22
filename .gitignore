@@ -1,5 +1,8 @@
 node_modules
-.next
-next-env.d.ts
+dist
+.wrangler
+.dev.vars*
+!.dev.vars.example
 .env
-tsconfig.tsbuildinfo
+.env.*
+*.tsbuildinfo

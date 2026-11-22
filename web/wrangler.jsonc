@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Cloudflare Pages config shared by both sites: "riffify" (English) and
+  // "sacala" (Spanish). Each is deployed with --project-name and its own dist/<brand>
+  // (see package.json). `functions/api/[[path]].ts` forwards /api/* to the private
+  // `riffify-api` Worker through the API service binding below.
+  "name": "riffify",
+  "pages_build_output_dir": "./dist/riffify",
+  "compatibility_date": "2026-11-20",
+  "services": [{ "binding": "API", "service": "riffify-api" }]
+}
