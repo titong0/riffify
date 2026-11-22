@@ -10,6 +10,7 @@
     "dev": "pnpm -r --parallel dev",
     "dev:sacala": "BRAND=sacala pnpm -r --parallel dev",
     "shots": "pnpm --filter screenshots run shots",
+    "seed": "pnpm --filter seed run seed",
     "deploy": "pnpm deploy:api && pnpm deploy:web",
     "deploy:api": "pnpm --filter api run deploy",
     "deploy:web": "pnpm --filter web run deploy",

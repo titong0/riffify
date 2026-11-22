@@ -6,7 +6,12 @@ import type { DeezerClient } from "../deezer/client";
 import { buildCatalog, INCLUDED_RECORD_TYPES, type AlbumTrack } from "./build";
 import { titleKey } from "./normalize";
 
-const STALE_RUNNING_MS = 2 * 60_000;
+/**
+ * Imports run in `waitUntil`, which Cloudflare stops 30 s after the response.
+ * A "running" row older than this belongs to an import that was cut off, so
+ * the next request takes over instead of leaving visitors on "preparing".
+ */
+const STALE_RUNNING_MS = 45_000;
 const MAX_ATTEMPTS = 5;
 const ALBUM_CONCURRENCY = 6;
 const TRACK_COLUMNS = 10;

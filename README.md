@@ -119,6 +119,22 @@ pnpm typecheck
 Vite proxies `/api` to the local API Worker. After changing `api/src/db/schema.ts`, run
 `pnpm --filter api db:generate` and apply the new migration locally and remotely.
 
+### Seeding popular artists
+
+The first visit to an artist imports its catalog, which shows a "preparing" screen for a few
+seconds. `pnpm seed` imports a list of popular artists ahead of time (Argentine artists and
+international rock, in `tools/seed/artists.ts`) through the public API, the same way a visitor
+would: it searches each name, which also claims its URL slug, then opens today's puzzle and
+waits until the import finishes.
+
+```sh
+pnpm seed --dry-run                          # show which Deezer artist each name maps to
+pnpm seed --url https://riffify.pages.dev    # seed production (both sites share the database)
+pnpm seed --list argentina                   # or: rock, all (default)
+```
+
+When a name has a better-known homonym, pin the Deezer id in the list (`{ name: "Virus", id: ... }`).
+
 ## Deployment
 
 Uses a Cloudflare API token in `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` (never

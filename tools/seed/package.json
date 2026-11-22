@@ -1,0 +1,17 @@
+{
+  "name": "seed",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed": "node ./seed.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trpc/client": "^11.29.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "api": "workspace:^",
+    "typescript": "^7.0.2"
+  }
+}

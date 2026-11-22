@@ -2,3 +2,4 @@ packages:
   - api
   - web
   - tools/screenshots
+  - tools/seed
