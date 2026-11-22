@@ -77,6 +77,22 @@ The brand is picked at build time: `BRAND=sacala vite build` writes `web/dist/sa
 - Progress, favorites and stats live in each site's `localStorage`, so they don't carry over
   between the two domains.
 
+### Artist URLs
+
+Games live at `/artist/soda-stereo` (top songs) and `/artist/soda-stereo/all`. The name in the URL
+(the slug) is the artist name in lowercase, without accents, with words joined by "-".
+
+- `artist_slugs` maps slugs to Deezer artist ids. The slug is the primary key, so two artists can
+  never share one; homonyms get `virus-2`, `virus-3`. Claims are `INSERT ... ON CONFLICT DO NOTHING`.
+- Slugs are claimed when artists show up in search results, most fans first, so the best known
+  artist gets the plain name.
+- Rows are never deleted. If Deezer renames an artist, it claims a new slug and the old one
+  redirects. The canonical slug is the newest row.
+- `artist.resolve` also accepts a Deezer id (links from before slugs) and slugs nobody has claimed
+  yet (typed by hand: it searches Deezer for the words and claims slugs for the results). The
+  route redirects to the canonical URL, so `/artist/4345?mode=all` becomes `/artist/soda-stereo/all`.
+- Puzzles, audio and saved stats keep using the Deezer id internally.
+
 ### Data and reliability
 
 - `artists`, `tracks` (one row per distinct song after dropping live versions, remixes and

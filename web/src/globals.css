@@ -160,10 +160,10 @@
 
   /* Artist photo behind the game. */
   .artist-bg {
-    opacity: 0.1;
+    opacity: 0.22;
   }
   [data-brand="sacala"] .artist-bg {
-    opacity: 0.08;
+    opacity: 0.2;
     filter: grayscale(1) contrast(1.2);
     mix-blend-mode: multiply;
   }

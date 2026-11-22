@@ -1,12 +1,11 @@
-import { Link } from "@tanstack/react-router";
+import { ArtistLink } from "./ArtistLink";
 import type { ArtistRef } from "../../lib/storage";
 
 // WHO CALLS THIS A BUBBLE?!!?!!?!??!?!?! I am not sure. I do
 const HeardleBubble = ({ artist }: { artist: ArtistRef }) => (
-  <Link
+  <ArtistLink
     className="relative w-3/4 overflow-hidden border rounded-box shrink-0 snap-center"
-    to="/artist/$artistId"
-    params={{ artistId: String(artist.id) }}
+    slug={artist.slug ?? String(artist.id)}
   >
     <h4 className="absolute inset-0 z-10 flex items-center justify-center p-3 font-bold text-center break-words pointer-events-none font-display text-balance">
       {artist.name}
@@ -17,7 +16,7 @@ const HeardleBubble = ({ artist }: { artist: ArtistRef }) => (
       src={artist.pictureUrl}
       alt={artist.name}
     />
-  </Link>
+  </ArtistLink>
 );
 
 export default HeardleBubble;

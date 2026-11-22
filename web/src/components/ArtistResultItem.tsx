@@ -1,10 +1,10 @@
-import { Link } from "@tanstack/react-router";
 import { t } from "../i18n";
+import { ArtistLink } from "./common/ArtistLink";
 import { formatCount } from "../lib/text";
 import type { ArtistResult } from "../lib/trpc";
 
 const ArtistResultItem = ({ artist }: { artist: ArtistResult }) => (
-  <Link to="/artist/$artistId" params={{ artistId: String(artist.id) }}>
+  <ArtistLink slug={artist.slug}>
     <div className="flex items-center p-2 border-b border-current hover:bg-hover">
       <img
         src={artist.pictureUrl}
@@ -20,7 +20,7 @@ const ArtistResultItem = ({ artist }: { artist: ArtistResult }) => (
         <div className="text-xs text-muted shrink-0">{t.search.fans(formatCount(artist.fans))}</div>
       </div>
     </div>
-  </Link>
+  </ArtistLink>
 );
 
 export default ArtistResultItem;

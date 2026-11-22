@@ -50,8 +50,8 @@ export const en = {
     heading: "heardle",
     modes: { top: "Top songs", all: "ALL SONGS" },
     allSuffix: " (ALL SONGS)",
-    oldLinkTitle: "This heardle link is from the old Riffify",
-    oldLinkBody: "Search the artist again to play.",
+    notFoundTitle: "We couldn't find that artist",
+    notFoundBody: "Search for them to play.",
     preparingNotice:
       "You are the first person to play this artist. Hang on while we gather their songs, it only takes a few seconds...",
     preparingWait: "Just wait, please",

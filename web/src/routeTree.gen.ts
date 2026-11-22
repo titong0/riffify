@@ -13,7 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as FundingRouteImport } from './routes/funding'
 import { Route as PlaylistRouteImport } from './routes/playlist'
 import { Route as SearchRouteImport } from './routes/search'
-import { Route as ArtistArtistIdRouteImport } from './routes/artist.$artistId'
+import { Route as ArtistSlugChar123ModeChar125RouteImport } from './routes/artist.$slug.{-$mode}'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -35,25 +35,26 @@ const SearchRoute = SearchRouteImport.update({
   path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ArtistArtistIdRoute = ArtistArtistIdRouteImport.update({
-  id: '/artist/$artistId',
-  path: '/artist/$artistId',
-  getParentRoute: () => rootRouteImport,
-} as any)
+const ArtistSlugChar123ModeChar125Route =
+  ArtistSlugChar123ModeChar125RouteImport.update({
+    id: '/artist/$slug/{-$mode}',
+    path: '/artist/$slug/{-$mode}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/funding': typeof FundingRoute
   '/playlist': typeof PlaylistRoute
   '/search': typeof SearchRoute
-  '/artist/$artistId': typeof ArtistArtistIdRoute
+  '/artist/$slug/{-$mode}': typeof ArtistSlugChar123ModeChar125Route
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/funding': typeof FundingRoute
   '/playlist': typeof PlaylistRoute
   '/search': typeof SearchRoute
-  '/artist/$artistId': typeof ArtistArtistIdRoute
+  '/artist/$slug/{-$mode}': typeof ArtistSlugChar123ModeChar125Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -61,20 +62,21 @@ export interface FileRoutesById {
   '/funding': typeof FundingRoute
   '/playlist': typeof PlaylistRoute
   '/search': typeof SearchRoute
-  '/artist/$artistId': typeof ArtistArtistIdRoute
+  '/artist/$slug/{-$mode}': typeof ArtistSlugChar123ModeChar125Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/funding' | '/playlist' | '/search' | '/artist/$artistId'
+  fullPaths:
+    '/' | '/funding' | '/playlist' | '/search' | '/artist/$slug/{-$mode}'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/funding' | '/playlist' | '/search' | '/artist/$artistId'
+  to: '/' | '/funding' | '/playlist' | '/search' | '/artist/$slug/{-$mode}'
   id:
     | '__root__'
     | '/'
     | '/funding'
     | '/playlist'
     | '/search'
-    | '/artist/$artistId'
+    | '/artist/$slug/{-$mode}'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -82,7 +84,7 @@ export interface RootRouteChildren {
   FundingRoute: typeof FundingRoute
   PlaylistRoute: typeof PlaylistRoute
   SearchRoute: typeof SearchRoute
-  ArtistArtistIdRoute: typeof ArtistArtistIdRoute
+  ArtistSlugChar123ModeChar125Route: typeof ArtistSlugChar123ModeChar125Route
 }
 
 declare module '@tanstack/react-router' {
@@ -115,11 +117,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/artist/$artistId': {
-      id: '/artist/$artistId'
-      path: '/artist/$artistId'
-      fullPath: '/artist/$artistId'
-      preLoaderRoute: typeof ArtistArtistIdRouteImport
+    '/artist/$slug/{-$mode}': {
+      id: '/artist/$slug/{-$mode}'
+      path: '/artist/$slug/{-$mode}'
+      fullPath: '/artist/$slug/{-$mode}'
+      preLoaderRoute: typeof ArtistSlugChar123ModeChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -130,7 +132,7 @@ const rootRouteChildren: RootRouteChildren = {
   FundingRoute: FundingRoute,
   PlaylistRoute: PlaylistRoute,
   SearchRoute: SearchRoute,
-  ArtistArtistIdRoute: ArtistArtistIdRoute,
+  ArtistSlugChar123ModeChar125Route: ArtistSlugChar123ModeChar125Route,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

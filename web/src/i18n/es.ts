@@ -47,8 +47,8 @@ export const es: Messages = {
     heading: "· Sacala",
     modes: { top: "Hits", all: "TODAS LAS CANCIONES" },
     allSuffix: " (TODAS LAS CANCIONES)",
-    oldLinkTitle: "Este link no es válido",
-    oldLinkBody: "Buscá el artista de nuevo para jugar.",
+    notFoundTitle: "No encontramos a ese artista",
+    notFoundBody: "Buscalo para jugar.",
     preparingNotice:
       "Sos la primera persona en jugar con este artista. Esperá un toque mientras juntamos sus canciones, tarda unos segundos...",
     preparingWait: "Esperá, por favor",

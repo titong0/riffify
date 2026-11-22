@@ -4,6 +4,7 @@ import { BsCheck, BsTwitterX } from "react-icons/bs";
 import { MdContentCopy } from "react-icons/md";
 import { site } from "../../brand/site";
 import { t } from "../../i18n";
+import { artistPath } from "../common/ArtistLink";
 import type { Attempt } from "../../lib/storage";
 import type { Puzzle, Reveal } from "../../lib/trpc";
 import AlertDialogWrapper from "../common/AlertDialogWrapper";
@@ -68,7 +69,7 @@ function shareText(puzzle: Puzzle, attempts: Attempt[]) {
   const artist = puzzle.artist.name + (puzzle.pool.mode === "all" ? t.artist.allSuffix : "");
   return {
     text: t.result.shareText(artist, attempts.length, squares(attempts, puzzle.rules.maxAttempts)),
-    url: `${location.origin}/artist/${puzzle.pool.artistId}?mode=${puzzle.pool.mode}`,
+    url: location.origin + artistPath(puzzle.artist.slug, puzzle.pool.mode),
   };
 }
 

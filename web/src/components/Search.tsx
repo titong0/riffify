@@ -5,6 +5,7 @@ import { AiOutlineClockCircle } from "react-icons/ai";
 import { twMerge } from "tailwind-merge";
 import { t } from "../i18n";
 import { getRecentlyPlayed } from "../lib/storage";
+import { ArtistLink } from "./common/ArtistLink";
 import CTA, { ctaClass } from "./common/CTA";
 
 const Search = () => {
@@ -126,17 +127,16 @@ function RecentTab() {
   return (
     <div className="flex flex-col min-h-40 max-h-64 overflow-y-auto">
       {recentlyPlayed.map((artist) => (
-        <Link
+        <ArtistLink
           className="border-b border-current last-of-type:border-b-0"
           key={artist.id}
-          to="/artist/$artistId"
-          params={{ artistId: String(artist.id) }}
+          slug={artist.slug ?? String(artist.id)}
         >
           <div className="flex items-center p-2 hover:bg-hover">
             <img src={artist.pictureUrl} referrerPolicy="no-referrer" className="rounded-full size-8 shrink-0" alt="" />
             <span className="min-w-0 mx-2 break-words">{artist.name}</span>
           </div>
-        </Link>
+        </ArtistLink>
       ))}
     </div>
   );

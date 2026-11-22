@@ -1,9 +1,11 @@
+import { artistRouter } from "./routers/artist";
 import { puzzleRouter } from "./routers/puzzle";
 import { searchRouter } from "./routers/search";
 import { router } from "./init";
 
 export const appRouter = router({
   search: searchRouter,
+  artist: artistRouter,
   puzzle: puzzleRouter,
 });
 

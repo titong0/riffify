@@ -46,6 +46,24 @@ export const ingestions = sqliteTable("ingestions", {
   finishedAt: text("finished_at"),
 });
 
+/**
+ * URL names for artists ("soda-stereo"). The slug is the primary key, so two
+ * artists can never claim the same one; homonyms get "virus-2", "virus-3".
+ * Rows are never deleted: when an artist is renamed it claims a new slug and
+ * the old one keeps redirecting. The canonical slug is the newest row.
+ * No foreign key: slugs are claimed from search results, before an artist is
+ * imported.
+ */
+export const artistSlugs = sqliteTable(
+  "artist_slugs",
+  {
+    slug: text("slug").primaryKey(),
+    artistId: integer("artist_id").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("artist_slugs_artist_idx").on(t.artistId)],
+);
+
 /** One puzzle per pool per UTC day. The primary key makes creation idempotent. */
 export const puzzles = sqliteTable(
   "puzzles",

@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
+import { canonicalSlug } from "../../artists/service";
 import { ensureIngested } from "../../catalog/ingest";
 import { artists, tracks } from "../../db/schema";
 import { PoolSchema, PuzzleDateSchema, utcDate, type Pool } from "../../puzzle/pool";
@@ -33,7 +34,7 @@ export const puzzleRouter = router({
     }
 
     const date = utcDate(ctx.now);
-    const [artist, options] = await Promise.all([
+    const [artist, options, , slug] = await Promise.all([
       ctx.db.query.artists.findFirst({ where: eq(artists.id, pool.artistId) }),
       ctx.db
         .select({ id: tracks.id, title: tracks.title })
@@ -42,6 +43,7 @@ export const puzzleRouter = router({
         .orderBy(asc(tracks.title)),
       // Created here so the puzzle exists before the audio request arrives.
       getOrCreatePuzzle(ctx.db, pool, date),
+      canonicalSlug(ctx.db, pool.artistId),
     ]);
     if (!artist) throw new TRPCError({ code: "NOT_FOUND", message: "Unknown artist" });
 
@@ -49,7 +51,7 @@ export const puzzleRouter = router({
       status: "ready" as const,
       date,
       pool,
-      artist: { id: artist.id, name: artist.name, pictureUrl: artist.pictureUrl },
+      artist: { id: artist.id, name: artist.name, pictureUrl: artist.pictureUrl, slug: slug ?? String(artist.id) },
       // The guess list always holds every song, so it never hints at the pool.
       options,
       audioUrl: audioPath(pool, date),

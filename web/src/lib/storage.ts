@@ -39,7 +39,13 @@ const StatsSchema = z.object({
 });
 export type Stats = z.infer<typeof StatsSchema>;
 
-export const ArtistRefSchema = z.object({ id: z.number(), name: z.string(), pictureUrl: z.string() });
+export const ArtistRefSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  pictureUrl: z.string(),
+  /** Missing in entries saved before artist URLs used names; links then use the id. */
+  slug: z.string().optional(),
+});
 export type ArtistRef = z.infer<typeof ArtistRefSchema>;
 
 function read<T>(name: string, schema: z.ZodType<T>): T | null {

@@ -5,13 +5,20 @@ import ArtistResultItem from "../components/ArtistResultItem";
 import { t } from "../i18n";
 import BackButton from "../components/common/BackButton";
 import SearchBar from "../components/common/SearchBar";
-import { trpc } from "../lib/trpc";
+import { trpc, type RouterOutputs } from "../lib/trpc";
 
 export const Route = createFileRoute("/search")({
   validateSearch: z.object({ q: z.string().trim().catch("") }),
   loaderDeps: ({ search }) => ({ q: search.q }),
-  loader: ({ context, deps }) =>
-    deps.q ? context.queryClient.ensureQueryData(context.trpc.search.artists.queryOptions({ q: deps.q })) : null,
+  loader: async ({ context: { queryClient, trpc }, deps }) => {
+    if (!deps.q) return;
+    const results = await queryClient.ensureQueryData(trpc.search.artists.queryOptions({ q: deps.q }));
+    // Clicking a result then needs no extra request to turn the slug into an artist.
+    for (const artist of results) {
+      const resolved: RouterOutputs["artist"]["resolve"] = { artistId: artist.id, slug: artist.slug };
+      queryClient.setQueryData(trpc.artist.resolve.queryKey({ ref: artist.slug }), resolved);
+    }
+  },
   component: SearchResults,
 });
 
