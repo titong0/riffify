@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+/** iOS Safari ignores writes to `volume` (only the hardware buttons change it). */
+export const volumeIsSettable = (() => {
+  const probe = new Audio();
+  probe.volume = 0.5;
+  return probe.volume === 0.5;
+})();
+
 /**
  * Plays the first `limitSeconds` of an audio file, then stops and rewinds.
  * Progress is read from the real audio clock, so the bar never drifts.
+ * Playback doesn't wait for preloading: iOS Safari won't fetch media before a
+ * tap, so `loading` only covers the gap between a tap and the sound starting.
  */
 export function useClipPlayer(src: string, limitSeconds: number) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [ready, setReady] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [volume, setVolume] = useState(0.5);
@@ -17,13 +26,10 @@ export function useClipPlayer(src: string, limitSeconds: number) {
     const audio = new Audio(src);
     audio.preload = "auto";
     audioRef.current = audio;
-    const onReady = () => setReady(true);
     const onEnded = () => stop();
-    audio.addEventListener("canplay", onReady);
     audio.addEventListener("ended", onEnded);
     return () => {
       audio.pause();
-      audio.removeEventListener("canplay", onReady);
       audio.removeEventListener("ended", onEnded);
       audio.src = "";
       audioRef.current = null;
@@ -51,6 +57,8 @@ export function useClipPlayer(src: string, limitSeconds: number) {
     if (!playing) return;
     const audio = audioRef.current;
     if (!audio) return;
+    // The tab may have been hidden while play() was still loading.
+    if (document.hidden) return stop();
     const overLimit = () => audio.currentTime >= limitRef.current;
     let frame = requestAnimationFrame(function tick() {
       if (overLimit()) return stop();
@@ -76,15 +84,19 @@ export function useClipPlayer(src: string, limitSeconds: number) {
     const audio = audioRef.current;
     if (!audio) return;
     if (playing) return stop();
+    if (loading) return;
     audio.currentTime = 0;
     audio.volume = volume;
+    setLoading(true);
     try {
       await audio.play();
       setPlaying(true);
     } catch {
       setPlaying(false);
+    } finally {
+      setLoading(false);
     }
-  }, [playing, stop, volume]);
+  }, [loading, playing, stop, volume]);
 
-  return { ready, playing, position, toggle, stop, volume, setVolume };
+  return { loading, playing, position, toggle, stop, volume, setVolume };
 }

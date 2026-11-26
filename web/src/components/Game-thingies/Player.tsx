@@ -1,7 +1,7 @@
 import { AiOutlineLoading } from "react-icons/ai";
 import { BsFillPlayFill } from "react-icons/bs";
 import { MdPause } from "react-icons/md";
-import { useClipPlayer } from "../../game/useClipPlayer";
+import { useClipPlayer, volumeIsSettable } from "../../game/useClipPlayer";
 import { t } from "../../i18n";
 import PlaytimeBar from "./PlaytimeBar";
 import { VolumeSlider } from "./VolumeSlider";
@@ -17,7 +17,7 @@ const Player = ({ src, clipSeconds, unlockedSeconds }: PlayerProps) => {
   return (
     <div className="grid items-center w-full grid-cols-10 grid-rows-2 px-2 justify-items-center">
       <PlaytimeBar clipSeconds={clipSeconds} unlockedSeconds={unlockedSeconds} position={player.position} />
-      {player.ready ? (
+      {!player.loading ? (
         <button className="w-6 h-6" onClick={player.toggle} aria-label={player.playing ? t.game.pause : t.game.play}>
           {player.playing ? <MdPause size={30} /> : <BsFillPlayFill size={25} />}
         </button>
@@ -26,7 +26,7 @@ const Player = ({ src, clipSeconds, unlockedSeconds }: PlayerProps) => {
           <AiOutlineLoading size={30} className="animate-spin" />
         </span>
       )}
-      <VolumeSlider volume={player.volume} setVolume={player.setVolume} />
+      {volumeIsSettable && <VolumeSlider volume={player.volume} setVolume={player.setVolume} />}
     </div>
   );
 };
