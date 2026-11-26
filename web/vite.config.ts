@@ -27,7 +27,10 @@ export default defineConfig({
   },
 });
 
-/** Fills index.html's <head> (title, Open Graph, icons, fonts) for the brand. */
+/**
+ * Fills index.html's <head> (title, Open Graph, icons, fonts) for the brand, and in production
+ * builds adds the Cloudflare Web Analytics beacon so the dev servers don't count as visits.
+ */
 function brandHtml(brand: BrandConfig): Plugin {
   const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   const sister = BRANDS[brand.sister.id];
@@ -54,11 +57,16 @@ function brandHtml(brand: BrandConfig): Plugin {
 
   return {
     name: "brand-html",
-    transformIndexHtml(html) {
+    transformIndexHtml(html, ctx) {
+      const beacon = ctx.server
+        ? []
+        : [
+            `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${brand.analyticsToken}"}'></script>`,
+          ];
       return html
         .replace("%BRAND_ID%", brand.id)
         .replace("%BRAND_LANG%", brand.locale)
-        .replace("<!-- brand-head -->", head.join("\n    "));
+        .replace("<!-- brand-head -->", [...head, ...beacon].join("\n    "));
     },
   };
 }

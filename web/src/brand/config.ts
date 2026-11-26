@@ -21,6 +21,8 @@ export interface BrandConfig {
   ogImage: string;
   themeColor: string;
   fontsHref: string;
+  /** Cloudflare Web Analytics beacon token (public, it ships in the page's HTML). */
+  analyticsToken: string;
   icons: { svg?: string; png32?: string; png16?: string; apple?: string };
   /** The same game in another language. */
   sister: { id: BrandId; label: string };
@@ -40,6 +42,7 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
     ogImage: "/riffify/cover.png",
     themeColor: "#332B47",
     fontsHref: "https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700&display=swap",
+    analyticsToken: "2ecc80bac2324f9b827e1ef18fe60117",
     icons: {
       png32: "/riffify/favicon-32x32.png",
       png16: "/riffify/favicon-16x16.png",
@@ -60,6 +63,7 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
     themeColor: "#BC002D",
     fontsHref:
       "https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap",
+    analyticsToken: "85d4d904631542f68b7c8484ee369c4e",
     icons: { svg: "/sacala/favicon.svg", apple: "/sacala/apple-touch-icon.png" },
     sister: { id: "riffify", label: "English" },
     // ⭕ right, ❌ wrong, like a corrected answer sheet.
