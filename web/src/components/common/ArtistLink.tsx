@@ -23,3 +23,12 @@ export function ArtistLink({ slug, mode = "top", className, children }: ArtistLi
 export function artistPath(slug: string, mode: Mode = "top"): string {
   return `/artist/${encodeURIComponent(slug)}${mode === "all" ? "/all" : ""}`;
 }
+
+/** Link to an artist's burst mode: /burst/soda-stereo, or /burst/soda-stereo/all. */
+export function BurstLink({ slug, mode = "top", className, children }: ArtistLinkProps) {
+  return (
+    <Link to="/burst/$slug/{-$mode}" params={{ slug, mode: mode === "all" ? "all" : undefined }} className={className}>
+      {children}
+    </Link>
+  );
+}

@@ -45,7 +45,7 @@ export const es: Messages = {
   artist: {
     pageTitle: (name: string) => `${name} · Sacala`,
     heading: "Sacala",
-    modes: { top: "Hits", all: "TODAS LAS CANCIONES" },
+    modes: { top: "Hits", all: "TODAS LAS CANCIONES", burst: "Ráfaga" },
     allSuffix: " (TODAS LAS CANCIONES)",
     notFoundTitle: "No encontramos a ese artista",
     notFoundBody: "Para jugar, hay que buscarlo desde el inicio.",
@@ -75,6 +75,19 @@ export const es: Messages = {
       "Al principio solo se escucha medio segundo.",
       "Cada error o salto desbloquea unos segundos más.",
     ],
+  },
+  burst: {
+    pageTitle: (name: string) => `${name} en ráfaga · Sacala`,
+    heading: "en ráfaga",
+    intro: "Canciones al azar, una tras otra. ¿Hasta dónde llega tu racha?",
+    daily: "Canción del día",
+    streak: "Racha",
+    best: "Mejor",
+    guessed: "Acertadas",
+    next: "Siguiente canción",
+    won: "¡La sacaste!",
+    lost: "Esta no salió",
+    picking: "Eligiendo una canción...",
   },
   result: {
     won: "¡La sacaste!",

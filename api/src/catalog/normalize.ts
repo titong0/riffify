@@ -56,3 +56,17 @@ export function isVariant(title: string, titleVersion = ""): boolean {
   // "Remastered" / "Remaster 2011" are the same recording, not a variant.
   return candidates.some((part) => !/^remaster/.test(part) && VARIANT_PATTERN.test(part));
 }
+
+/**
+ * Title with an unbracketed version note cut off the end: "En Camino- Veranek
+ * Mix", "Lo Que Sangra Versión Remix" and "Song - Live" become the song name.
+ * Null when there is no such note. Only used to attach variant-only tracks to
+ * a song that exists under the plain name.
+ */
+export function variantStem(title: string): string | null {
+  const dash = title.match(/^(.+?)\s*[-–—]\s*([^-–—]+)$/);
+  if (dash?.[1] && dash[2] && VARIANT_PATTERN.test(fold(dash[2]))) return dash[1].trim();
+  const trailing = title.match(/^(.+?)\s+(?:versi[oó]n\s+)?(?:\S+\s+)?(?:remix|mix|en vivo|live)$/i);
+  if (trailing?.[1]) return trailing[1].trim();
+  return null;
+}

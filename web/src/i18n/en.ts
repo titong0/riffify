@@ -48,7 +48,7 @@ export const en = {
   artist: {
     pageTitle: (name: string) => `${name} heardle`,
     heading: "heardle",
-    modes: { top: "Top songs", all: "ALL SONGS" },
+    modes: { top: "Top songs", all: "ALL SONGS", burst: "Burst" },
     allSuffix: " (ALL SONGS)",
     notFoundTitle: "We couldn't find that artist",
     notFoundBody: "Search for them to play.",
@@ -78,6 +78,19 @@ export const en = {
       "At first you only get to hear half a second of the song.",
       "Each fail or skip unlocks more playing time to guess the song.",
     ],
+  },
+  burst: {
+    pageTitle: (name: string) => `${name} burst · Riffify`,
+    heading: "burst",
+    intro: "Random songs, one after another. How long can your streak get?",
+    daily: "Today's song",
+    streak: "Streak",
+    best: "Best",
+    guessed: "Guessed",
+    next: "Next song",
+    won: "Got it!",
+    lost: "Missed this one",
+    picking: "Picking a song...",
   },
   result: {
     won: "You won!",

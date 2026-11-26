@@ -49,6 +49,7 @@ export type RouterOutputs = inferRouterOutputs<AppRouter>;
 export type Pool = RouterInputs["puzzle"]["today"]["pool"];
 export type Puzzle = Extract<RouterOutputs["puzzle"]["today"], { status: "ready" }>;
 export type SongOption = Puzzle["options"][number];
+export type BurstSession = Extract<RouterOutputs["burst"]["start"], { status: "ready" }>;
 export type Reveal = NonNullable<RouterOutputs["puzzle"]["guess"]["reveal"]>;
 export type ArtistResult = RouterOutputs["search"]["artists"][number];
 

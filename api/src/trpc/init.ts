@@ -1,6 +1,7 @@
 import { initTRPC } from "@trpc/server";
 import { z, ZodError } from "zod";
 import type { Db } from "../db/client";
+import type { AiRunner } from "../catalog/curate";
 import type { DeezerClient } from "../deezer/client";
 
 /**
@@ -11,6 +12,8 @@ import type { DeezerClient } from "../deezer/client";
 export interface Context {
   db: Db;
   deezer: DeezerClient;
+  /** Workers AI, or null where the binding is missing. */
+  ai: AiRunner | null;
   /** Keep work alive after the response (Workers `ctx.waitUntil`). */
   waitUntil: (promise: Promise<unknown>) => void;
   now: Date;

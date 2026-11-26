@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseTitle, isVariant, titleKey } from "./normalize";
+import { baseTitle, isVariant, titleKey, variantStem } from "./normalize";
 
 describe("isVariant", () => {
   it.each([
@@ -52,5 +52,19 @@ describe("titleKey", () => {
 describe("baseTitle", () => {
   it("strips decorations", () => {
     expect(baseTitle("Nada Personal (Remasterizado 2007) - En Vivo")).toBe("Nada Personal");
+  });
+});
+
+describe("variantStem", () => {
+  it("cuts unbracketed version notes", () => {
+    expect(variantStem("En Camino- Veranek Mix (Remasterizado 2007)".replace(/\s*\(.*\)$/, ""))).toBe("En Camino");
+    expect(variantStem("No Necesito Verte -Candombe Mix")).toBe("No Necesito Verte");
+    expect(variantStem("Lo Que Sangra Versión Remix")).toBe("Lo Que Sangra");
+    expect(variantStem("Song - Live")).toBe("Song");
+  });
+
+  it("leaves plain titles alone", () => {
+    expect(variantStem("Beat It")).toBeNull();
+    expect(variantStem("Signos")).toBeNull();
   });
 });

@@ -1,9 +1,10 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 import GameWrapper from "../components/Game-thingies/GameWrapper";
-import { ArtistLink } from "../components/common/ArtistLink";
+import { ArtistNotFound } from "../components/common/ArtistNotFound";
 import BgImage from "../components/common/BgImage";
+import { ModeSwitch } from "../components/common/ModeSwitch";
 import Preparing from "../components/common/Preparing";
 import SearchBar from "../components/common/SearchBar";
 import { t } from "../i18n";
@@ -73,40 +74,5 @@ function ArtistPage() {
       {/* Keyed by artist too: going from one artist to another must start a fresh game. */}
       <GameWrapper key={`${pool.artistId}-${pool.mode}-${data.date}`} puzzle={data} />
     </>
-  );
-}
-
-function ModeSwitch({ slug, mode }: { slug: string; mode: Mode }) {
-  const options: { value: Mode; label: string }[] = [
-    { value: "top", label: t.artist.modes.top },
-    { value: "all", label: t.artist.modes.all },
-  ];
-  return (
-    <div className="flex flex-wrap justify-center gap-2 text-xs sm:text-sm">
-      {options.map((option) => (
-        <ArtistLink
-          key={option.value}
-          slug={slug}
-          mode={option.value}
-          className={`px-3 py-1 border rounded-full whitespace-nowrap ${
-            option.value === mode ? "bg-ink text-surface border-ink" : "border-current opacity-70 hover:opacity-100"
-          }`}
-        >
-          {option.label}
-        </ArtistLink>
-      ))}
-    </div>
-  );
-}
-
-function ArtistNotFound() {
-  return (
-    <div className="flex flex-col items-center gap-4 p-8 text-center">
-      <h2 className="text-xl font-bold">{t.artist.notFoundTitle}</h2>
-      <p>{t.artist.notFoundBody}</p>
-      <Link to="/" className="px-6 py-2 border rounded-box border-current">
-        {t.common.goHome}
-      </Link>
-    </div>
   );
 }

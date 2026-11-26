@@ -10,9 +10,10 @@ export const artists = sqliteTable("artists", {
 });
 
 /**
- * Canonical songs per artist (one row per distinct song after removing live
- * versions, remixes and duplicates). `id` is the Deezer track id of the
- * version we play.
+ * Canonical songs per artist: one row per distinct song, built by
+ * `catalog/build.ts`. `id` is the Deezer track id of the version we play,
+ * normally the original studio recording; songs that only exist live or as a
+ * remix keep that version.
  */
 export const tracks = sqliteTable(
   "tracks",
@@ -36,6 +37,11 @@ export const tracks = sqliteTable(
 /**
  * Catalog import state per artist. Doubles as a lock: whoever inserts or
  * re-claims the row runs the import; everyone else waits for `ready`.
+ *
+ * Ready catalogs are re-checked in the background (see `maybeRefresh` in
+ * `catalog/ingest.ts`):
+ * `checkedAt` is when Deezer was last compared with `fingerprint` (a hash of
+ * the artist's release ids), and also serves as the refresh lock.
  */
 export const ingestions = sqliteTable("ingestions", {
   artistId: integer("artist_id").primaryKey(),
@@ -44,7 +50,30 @@ export const ingestions = sqliteTable("ingestions", {
   error: text("error"),
   startedAt: text("started_at").notNull(),
   finishedAt: text("finished_at"),
+  checkedAt: text("checked_at"),
+  fingerprint: text("fingerprint"),
+  /** Bumped in code when the catalog rules change, so old catalogs get rebuilt. */
+  catalogVersion: integer("catalog_version").notNull().default(0),
+  /** How versions were chosen: "ai", or "rules" when the model failed and should be retried. */
+  curation: text("curation", { enum: ["ai", "rules"] }),
 });
+
+/**
+ * Burst mode rounds: one random song each, played back to back. The id is
+ * random and the track stays on the server, like a daily puzzle's answer.
+ * Old rows are pruned as new rounds are created.
+ */
+export const burstRounds = sqliteTable(
+  "burst_rounds",
+  {
+    id: text("id").primaryKey(),
+    artistId: integer("artist_id").notNull(),
+    mode: text("mode", { enum: ["top", "all"] }).notNull(),
+    trackId: integer("track_id").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("burst_rounds_created_idx").on(t.createdAt)],
+);
 
 /**
  * URL names for artists ("soda-stereo"). The slug is the primary key, so two

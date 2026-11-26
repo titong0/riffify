@@ -32,6 +32,7 @@ app.use(
     createContext: (_opts, c): Context => ({
       db: c.get("db"),
       deezer: c.get("deezer"),
+      ai: c.env.AI ?? null,
       waitUntil: (promise) => c.executionCtx.waitUntil(promise),
       now: new Date(),
     }),

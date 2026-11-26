@@ -29,7 +29,7 @@ const GameControls = ({ game, options }: GameControlsProps) => {
         onSelect={setSelected}
         disabled={!playing}
       />
-      {game.error && <p className="text-sm text-danger">{errorMessage(game.error)}</p>}
+      {game.error ? <p className="text-sm text-danger">{errorMessage(game.error)}</p> : null}
       <div className="flex items-center justify-between w-full gap-2">
         <button
           className="px-3 py-2 border border-current rounded-box enabled:hover:bg-hover disabled:opacity-50"

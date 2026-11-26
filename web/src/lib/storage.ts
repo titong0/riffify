@@ -167,3 +167,12 @@ export function rememberArtist(artist: ArtistRef) {
     write("favorites", favorites.with(i, artist));
   }
 }
+
+/** Longest burst mode streak per pool. */
+export function loadBestStreak(poolKey: string): number {
+  return read(`burst-best:${poolKey}`, z.number().int().nonnegative()) ?? 0;
+}
+
+export function saveBestStreak(poolKey: string, streak: number) {
+  if (streak > loadBestStreak(poolKey)) write(`burst-best:${poolKey}`, streak);
+}

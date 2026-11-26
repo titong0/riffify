@@ -1,9 +1,12 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { chunk, D1_MAX_PARAMS, type Db } from "../db/client";
-import { artists, ingestions, tracks } from "../db/schema";
+import { artists, burstRounds, ingestions, puzzles, tracks, type NewTrackRow } from "../db/schema";
 import type { DeezerClient } from "../deezer/client";
-import { buildCatalog, INCLUDED_RECORD_TYPES, type AlbumTrack } from "./build";
+import type { DeezerAlbum } from "../deezer/schemas";
+import { poolId } from "../puzzle/pool";
+import { buildCatalog, groupSongs, type AlbumTrack } from "./build";
+import { pickOriginals, type AiRunner } from "./curate";
 import { titleKey } from "./normalize";
 
 /**
@@ -16,6 +19,21 @@ const MAX_ATTEMPTS = 5;
 const ALBUM_CONCURRENCY = 6;
 const TRACK_COLUMNS = 10;
 
+/**
+ * Bump when the catalog rules change: every ready catalog with an older
+ * version is rebuilt in the background on its next visit.
+ * 1: ISRC grouping, model-picked originals, live-only songs kept.
+ */
+export const CATALOG_VERSION = 1;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** How often a ready catalog is compared with Deezer for new releases. */
+const RECHECK_MS = 30 * DAY_MS;
+/** When the model failed and the rules chose instead, try again this soon. */
+const RECURATE_MS = DAY_MS;
+/** Leave at least this much of the `waitUntil` window for the model; otherwise skip it. */
+const MIN_AI_BUDGET_MS = 5_000;
+const IMPORT_BUDGET_MS = 25_000;
+
 export type IngestionState =
   | { status: "ready" }
   | { status: "preparing" }
@@ -25,6 +43,14 @@ export class ArtistNotFoundError extends Error {
   constructor(readonly artistId: number) {
     super(`Deezer has no artist ${artistId}`);
   }
+}
+
+export interface IngestDeps {
+  db: Db;
+  deezer: DeezerClient;
+  /** Workers AI; null where the binding is missing (the rules choose alone). */
+  ai: AiRunner | null;
+  waitUntil: (p: Promise<unknown>) => void;
 }
 
 /** Retry failed imports with exponential backoff: 30 s, 1 min, 2 min... */
@@ -41,11 +67,7 @@ function retryAfterMs(attempts: number) {
  * failed rows are re-claimed with a compare-and-set on `started_at`, so two
  * concurrent requests never import the same artist twice.
  */
-export async function ensureIngested(
-  deps: { db: Db; deezer: DeezerClient; waitUntil: (p: Promise<unknown>) => void },
-  artistId: number,
-  now = new Date(),
-): Promise<IngestionState> {
+export async function ensureIngested(deps: IngestDeps, artistId: number, now = new Date()): Promise<IngestionState> {
   const { db } = deps;
   const startedAt = now.toISOString();
   const existing = await db.query.ingestions.findFirst({ where: eq(ingestions.artistId, artistId) });
@@ -59,6 +81,7 @@ export async function ensureIngested(
       .returning({ artistId: ingestions.artistId });
     claimed = inserted.length === 1;
   } else if (existing.status === "ready") {
+    await maybeRefresh(deps, existing, now);
     return { status: "ready" };
   } else {
     const age = now.getTime() - Date.parse(existing.startedAt);
@@ -82,7 +105,7 @@ export async function ensureIngested(
 
   if (claimed) {
     deps.waitUntil(
-      importArtist(deps.db, deps.deezer, artistId).catch(async (error: unknown) => {
+      importArtist(deps, artistId).catch(async (error: unknown) => {
         const message = error instanceof Error ? error.message : String(error);
         console.error(`import of artist ${artistId} failed`, error);
         await db
@@ -101,6 +124,79 @@ export async function ensureIngested(
   return { status: "preparing" };
 }
 
+type IngestionRow = typeof ingestions.$inferSelect;
+
+/** Why a ready catalog should be looked at again, or null if it is fresh. */
+export function refreshReason(row: IngestionRow, now: Date): "version" | "recurate" | "recheck" | null {
+  const checked = row.checkedAt ? Date.parse(row.checkedAt) : 0;
+  const age = now.getTime() - checked;
+  // A refresh claimed this recently may still be running.
+  if (age < STALE_RUNNING_MS) return null;
+  if (row.catalogVersion < CATALOG_VERSION) return "version";
+  if (row.curation === "rules" && age > RECURATE_MS) return "recurate";
+  if (age > RECHECK_MS) return "recheck";
+  return null;
+}
+
+/**
+ * Stale-while-revalidate for ready catalogs: visitors keep playing the
+ * current one while it is checked in the background. `checked_at` is the
+ * lock: the request that moves it forward does the work.
+ */
+async function maybeRefresh(deps: IngestDeps, row: IngestionRow, now: Date) {
+  const reason = refreshReason(row, now);
+  if (!reason) return;
+  const claimed = await deps.db
+    .update(ingestions)
+    .set({ checkedAt: now.toISOString() })
+    .where(
+      and(
+        eq(ingestions.artistId, row.artistId),
+        row.checkedAt === null ? isNull(ingestions.checkedAt) : eq(ingestions.checkedAt, row.checkedAt),
+      ),
+    )
+    .returning({ artistId: ingestions.artistId });
+  if (claimed.length !== 1) return;
+
+  deps.waitUntil(
+    refreshArtist(deps, row, reason).catch(async (error: unknown) => {
+      console.error(`refresh of artist ${row.artistId} failed`, error);
+      // Try again in a day rather than a month.
+      const retryAt = new Date(Date.now() - RECHECK_MS + DAY_MS).toISOString();
+      await deps.db.update(ingestions).set({ checkedAt: retryAt }).where(eq(ingestions.artistId, row.artistId));
+    }),
+  );
+}
+
+async function refreshArtist(deps: IngestDeps, row: IngestionRow, reason: "version" | "recurate" | "recheck") {
+  const albums = await deps.deezer.getAlbums(row.artistId);
+  const fingerprint = await releaseFingerprint(albums);
+  if (reason === "recheck" && fingerprint === row.fingerprint) {
+    // Nothing new was released; only the top songs may have moved.
+    await refreshTopSongs(deps, row.artistId);
+    console.log(`artist ${row.artistId}: no new releases`);
+    return;
+  }
+  console.log(`artist ${row.artistId}: rebuilding catalog (${reason})`);
+  await importArtist(deps, row.artistId, { albums });
+}
+
+/** Hash of the artist's release ids: changes when anything is released or removed. */
+export async function releaseFingerprint(albums: Pick<DeezerAlbum, "id">[]): Promise<string> {
+  const ids = albums.map((a) => a.id).sort((a, b) => a - b).join(",");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ids));
+  return [...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function refreshTopSongs(deps: IngestDeps, artistId: number) {
+  const top = await deps.deezer.getTopTracks(artistId, 50);
+  const keys = [...new Set(top.map((t) => titleKey(t.title_short || t.title)))].slice(0, D1_MAX_PARAMS - 1);
+  await deps.db
+    .update(tracks)
+    .set({ isTop: keys.length ? inArray(tracks.titleKey, keys) : sql`0` })
+    .where(eq(tracks.artistId, artistId));
+}
+
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = new Array(items.length);
   let next = 0;
@@ -115,46 +211,123 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 }
 
 /**
- * Fetches everything from Deezer first, then writes artist + tracks + the
- * `ready` flag in a single D1 batch (one implicit transaction), so readers
- * never see a half-imported catalog.
+ * Track ids that are the answer of a game someone may be playing: daily
+ * puzzles from yesterday on (time zones) and recent burst rounds. A rebuild
+ * keeps exactly these rows so those games stay winnable.
  */
-export async function importArtist(db: Db, deezer: DeezerClient, artistId: number) {
+async function activeAnswers(db: Db, artistId: number, now: Date): Promise<number[]> {
+  const yesterday = new Date(now.getTime() - DAY_MS).toISOString().slice(0, 10);
+  const recent = new Date(now.getTime() - 6 * 60 * 60 * 1000).toISOString();
+  const [daily, burst] = await Promise.all([
+    db
+      .select({ trackId: puzzles.trackId })
+      .from(puzzles)
+      .where(
+        and(
+          inArray(puzzles.poolId, [
+            poolId({ kind: "artist", artistId, mode: "top" }),
+            poolId({ kind: "artist", artistId, mode: "all" }),
+          ]),
+          gte(puzzles.date, yesterday),
+        ),
+      ),
+    db
+      .selectDistinct({ trackId: burstRounds.trackId })
+      .from(burstRounds)
+      .where(and(eq(burstRounds.artistId, artistId), gte(burstRounds.createdAt, recent))),
+  ]);
+  return [...new Set([...daily, ...burst].map((r) => r.trackId))];
+}
+
+/**
+ * Fetches everything from Deezer, lets the model pick original recordings,
+ * then replaces the artist's tracks and marks the import `ready` in a single
+ * D1 batch (one implicit transaction), so readers never see a half-imported
+ * catalog.
+ */
+export async function importArtist(
+  deps: Pick<IngestDeps, "db" | "deezer" | "ai">,
+  artistId: number,
+  { albums: knownAlbums, now = new Date() }: { albums?: DeezerAlbum[]; now?: Date } = {},
+) {
+  const { db, deezer } = deps;
+  const started = Date.now();
   const artist = await deezer.getArtist(artistId);
   if (!artist) throw new ArtistNotFoundError(artistId);
 
-  const [top, albums] = await Promise.all([deezer.getTopTracks(artistId, 50), deezer.getAlbums(artistId)]);
-  const releases = albums.filter((album) => INCLUDED_RECORD_TYPES.has(album.record_type));
+  const [top, albums] = await Promise.all([
+    deezer.getTopTracks(artistId, 50),
+    knownAlbums ? Promise.resolve(knownAlbums) : deezer.getAlbums(artistId),
+  ]);
   const albumTracks: AlbumTrack[] = (
-    await mapLimit(releases, ALBUM_CONCURRENCY, async (album) =>
+    await mapLimit(albums, ALBUM_CONCURRENCY, async (album) =>
       (await deezer.getAlbumTracks(album.id)).map((track) => ({ ...track, album })),
     )
   ).flat();
 
+  const groups = groupSongs(artistId, albumTracks);
+  if (groups.length === 0) throw new Error(`no playable songs for artist ${artistId}`);
+
+  const budget = IMPORT_BUDGET_MS - (Date.now() - started);
+  const needsModel = groups.some((g) => g.recordings.length > 1);
+  let curation: "ai" | "rules" | null = null;
+  let picks: Map<number, number> | undefined;
+  if (needsModel) {
+    if (deps.ai && budget >= MIN_AI_BUDGET_MS) {
+      const result = await pickOriginals(deps.ai, artist.name, groups, { timeoutMs: budget });
+      picks = result.picks;
+      curation = result.complete ? "ai" : "rules";
+      console.log(
+        `curation ${artist.name} (${artistId}): ${groups.length} songs, ${result.asked} asked, ${result.picks.size} picked, ` +
+          `${result.usage.promptTokens} in / ${result.usage.completionTokens} out tokens, ${result.usage.neurons.toFixed(0)} neurons`,
+      );
+    } else {
+      curation = "rules";
+      console.log(`curation ${artist.name} (${artistId}): skipped (${deps.ai ? `${budget} ms left` : "no AI binding"})`);
+    }
+  }
+
+  // Answers of games in progress keep their exact track, even if the pick changed.
+  const answers = await activeAnswers(db, artistId, now);
+  const byId = new Map(albumTracks.map((t) => [t.id, t]));
+  const pinned = new Map(answers.flatMap((id) => (byId.has(id) ? [[id, byId.get(id)!] as const] : [])));
   const rows = buildCatalog(
     artistId,
-    albumTracks,
+    groups,
     new Set(top.map((t) => t.id)),
     new Set(top.map((t) => titleKey(t.title_short || t.title))),
+    { picks, pinned },
   );
-  if (rows.length === 0) throw new Error(`no playable songs for artist ${artistId}`);
+  // An answer Deezer no longer lists (or that is now a medley) keeps its old row.
+  const kept = new Set(rows.map((r) => r.id));
+  const orphanIds = answers.filter((id) => !kept.has(id));
+  const orphans: NewTrackRow[] = orphanIds.length
+    ? await db.select().from(tracks).where(inArray(tracks.id, orphanIds))
+    : [];
 
-  const now = new Date().toISOString();
+  const finishedAt = new Date().toISOString();
+  const fingerprint = await releaseFingerprint(albums);
+  const artistValues = {
+    name: artist.name,
+    pictureUrl: artist.picture_xl ?? artist.picture_medium,
+    fans: artist.nb_fan,
+    updatedAt: finishedAt,
+  };
   const statements: BatchItem<"sqlite">[] = [
     db
       .insert(artists)
-      .values({ id: artistId, name: artist.name, pictureUrl: artist.picture_xl ?? artist.picture_medium, fans: artist.nb_fan, updatedAt: now })
-      .onConflictDoUpdate({
-        target: artists.id,
-        set: { name: artist.name, pictureUrl: artist.picture_xl ?? artist.picture_medium, fans: artist.nb_fan, updatedAt: now },
-      }),
-    ...chunk(rows, Math.floor(D1_MAX_PARAMS / TRACK_COLUMNS)).map((part) =>
+      .values({ id: artistId, ...artistValues })
+      .onConflictDoUpdate({ target: artists.id, set: artistValues }),
+    db.delete(tracks).where(eq(tracks.artistId, artistId)),
+    ...chunk([...rows, ...orphans], Math.floor(D1_MAX_PARAMS / TRACK_COLUMNS)).map((part) =>
+      // A track id can only belong to one artist's catalog; the newest import wins.
       db
         .insert(tracks)
         .values(part)
         .onConflictDoUpdate({
           target: tracks.id,
           set: {
+            artistId: sql`excluded.artist_id`,
             title: sql`excluded.title`,
             titleKey: sql`excluded.title_key`,
             albumId: sql`excluded.album_id`,
@@ -168,8 +341,17 @@ export async function importArtist(db: Db, deezer: DeezerClient, artistId: numbe
     ),
     db
       .update(ingestions)
-      .set({ status: "ready", error: null, finishedAt: now })
+      .set({
+        status: "ready",
+        error: null,
+        finishedAt,
+        checkedAt: finishedAt,
+        fingerprint,
+        catalogVersion: CATALOG_VERSION,
+        curation,
+      })
       .where(eq(ingestions.artistId, artistId)),
   ];
   await db.batch(statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
 }
+

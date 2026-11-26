@@ -25,6 +25,8 @@ export const DeezerTrackSchema = z.object({
   title_version: z.string().default(""),
   duration: z.number(),
   rank: z.number().default(0),
+  /** Identifies the recording: copies of it on compilations or reissues share it. */
+  isrc: z.string().optional(),
   preview: z.string(),
   artist: z.object({ id: z.number() }),
 });
