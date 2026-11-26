@@ -1,4 +1,4 @@
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /** Artists we have ingested. `id` is the Deezer artist id. */
 export const artists = sqliteTable("artists", {
@@ -54,8 +54,27 @@ export const ingestions = sqliteTable("ingestions", {
   fingerprint: text("fingerprint"),
   /** Bumped in code when the catalog rules change, so old catalogs get rebuilt. */
   catalogVersion: integer("catalog_version").notNull().default(0),
-  /** How versions were chosen: "ai", or "rules" when the model failed and should be retried. */
-  curation: text("curation", { enum: ["ai", "rules"] }),
+  /**
+   * How versions were chosen: null when no song was ambiguous, "pending" while
+   * the rules' choice waits for the model (it runs after the catalog is ready,
+   * or the next day if the daily AI budget is spent), "ai", or "rules" when the
+   * model failed and is retried a day later.
+   */
+  curation: text("curation", { enum: ["pending", "ai", "rules"] }),
+  /** Releases fetched so far and in total, for the "preparing" progress bar. */
+  progressDone: integer("progress_done"),
+  progressTotal: integer("progress_total"),
+});
+
+/**
+ * Workers AI neurons spent per UTC day, so curation stays inside the free
+ * daily allowance: when it runs out, catalogs keep the rules' choice until
+ * the next day.
+ */
+export const aiUsage = sqliteTable("ai_usage", {
+  day: text("day").primaryKey(),
+  neurons: real("neurons").notNull().default(0),
+  requests: integer("requests").notNull().default(0),
 });
 
 /**

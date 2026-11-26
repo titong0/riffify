@@ -42,7 +42,7 @@ function BurstPage() {
     refetchInterval: (query) => (query.state.data?.status === "preparing" ? 1500 : false),
   });
 
-  if (data.status === "preparing") return <Preparing />;
+  if (data.status === "preparing") return <Preparing progress={data.progress} />;
 
   return (
     <>

@@ -55,6 +55,8 @@ export const en = {
     preparingNotice:
       "You are the first person to play this artist. Hang on while we gather their songs, it only takes a few seconds...",
     preparingWait: "Just wait, please",
+    preparingReleases: (done: number, total: number) => `${done} of ${total} releases`,
+    preparingEta: (seconds: number) => (seconds <= 3 ? "Almost there" : `About ${seconds} s left`),
   },
   game: {
     soundsLike: "This sounds like...",

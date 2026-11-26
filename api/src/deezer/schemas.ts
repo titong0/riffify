@@ -13,8 +13,14 @@ export const DeezerAlbumSchema = z.object({
   id: z.number(),
   title: z.string(),
   record_type: z.string(),
-  cover_medium: z.string(),
+  /** Null for some releases (Björk has one); the artist picture stands in. */
+  cover_medium: z
+    .string()
+    .nullable()
+    .transform((cover) => cover ?? ""),
   release_date: z.string().optional(),
+  /** Followers of the release; big discographies are fetched most followed first. */
+  fans: z.number().optional(),
 });
 
 export const DeezerTrackSchema = z.object({

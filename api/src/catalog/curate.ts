@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { isrcYear, type SongGroup } from "./build";
+import { isrcYear, type Recording, type SongGroup } from "./build";
+import { isVariant } from "./normalize";
 
 /** Workers AI model that picks the original recording of each song. */
 export const CURATION_MODEL = "@cf/deepseek-ai/deepseek-v4.1-flash-1017";
@@ -12,7 +13,7 @@ export interface AiRunner {
   run(model: string, input: Record<string, unknown>): Promise<unknown>;
 }
 
-const SYSTEM_PROMPT = `You pick versions for a song-guessing game. For each song of the artist you get its distinct recordings found on Deezer. Pick the original studio recording: the one from the studio album or single where the song was first released. Avoid live, unplugged, remix, demo, re-recorded and compilation-only versions unless no studio recording is listed. Each recording lists the releases it appears on (same recording). Deezer dates are often reissue dates; the registration year comes from the ISRC and is usually closer to the real recording year. Use your knowledge of the discography.
+const SYSTEM_PROMPT = `You pick versions for a song-guessing game. For each song of the artist you get its distinct recordings found on Deezer. Pick the original studio recording: the one from the studio album or single where the song was first released. Avoid live, unplugged, remix, demo, re-recorded and compilation-only versions unless no studio recording is listed. Each line is: number, title, releases with this same recording (type, year), ISRC registration year, duration, popularity. Deezer years are often reissue dates; the ISRC year is usually closer to the real recording year. Use your knowledge of the discography.
 Answer JSON only: {"picks":[{"song":0,"version":1}]} with one entry per song.`;
 
 const ResponseSchema = z.object({
@@ -28,21 +29,35 @@ const PicksSchema = z.object({
 export interface CurationResult {
   /** Recording index per group index. */
   picks: Map<number, number>;
-  /** Songs that had more than one recording. */
+  /** Songs the rules couldn't settle alone (see `isAmbiguous`). */
   asked: number;
   /** True when every request answered; false means some songs fell back to the default. */
   complete: boolean;
-  usage: { promptTokens: number; completionTokens: number; neurons: number };
+  usage: { promptTokens: number; completionTokens: number; neurons: number; requests: number };
 }
 
+/** A recording that could be the original: its title doesn't say live, remix, demo... */
+const isCandidate = (r: Recording) => !isVariant(r.title, r.title_version);
+
+/**
+ * Whether the rules can't settle this song alone: two or more recordings could
+ * be the original. "Song" plus "Song (Live)" is clear; "Song" on a studio album
+ * plus "Song" on an unlabeled live album is not.
+ */
+export function isAmbiguous(group: SongGroup): boolean {
+  return group.recordings.filter(isCandidate).length > 1;
+}
+
+/** Only candidates are listed; their numbers are their indexes in `group.recordings`. */
 function describe(group: SongGroup, index: number): string {
-  const lines = group.recordings.map((t, v) => {
+  const lines = group.recordings.flatMap((t, v) => {
+    if (!isCandidate(t)) return [];
     const releases = t.appearsOn
-      .slice(0, 4)
-      .map((a) => `"${a.title}" (${a.record_type}, ${a.release_date?.slice(0, 4) ?? "?"})`)
-      .join(", ");
-    const more = t.appearsOn.length > 4 ? ` and ${t.appearsOn.length - 4} more` : "";
-    return `  ${v} | "${t.title}" | on ${releases}${more} | registered ${isrcYear(t.isrc) ?? "?"} | ${t.duration}s | popularity ${t.bestRank}`;
+      .slice(0, 3)
+      .map((a) => `${a.title} (${a.record_type} ${a.release_date?.slice(0, 4) ?? "?"})`)
+      .join("; ");
+    const more = t.appearsOn.length > 3 ? `; +${t.appearsOn.length - 3}` : "";
+    return [`  ${v} "${t.title}" | ${releases}${more} | isrc ${isrcYear(t.isrc) ?? "?"} | ${t.duration}s | pop ${t.bestRank}`];
   });
   return `Song ${index}: ${group.recordings[0]!.title_short || group.recordings[0]!.title}\n${lines.join("\n")}`;
 }
@@ -58,8 +73,8 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 /**
- * Asks the model which recording is the original for every song that has
- * more than one. Never throws: failed batches just leave their songs on the
+ * Asks the model which recording is the original for every ambiguous song.
+ * Never throws: failed batches just leave their songs on the
  * default choice, and `complete` tells the caller to retry later.
  */
 export async function pickOriginals(
@@ -72,9 +87,9 @@ export async function pickOriginals(
     picks: new Map(),
     asked: 0,
     complete: true,
-    usage: { promptTokens: 0, completionTokens: 0, neurons: 0 },
+    usage: { promptTokens: 0, completionTokens: 0, neurons: 0, requests: 0 },
   };
-  const ambiguous = groups.flatMap((group, index) => (group.recordings.length > 1 ? [{ group, index }] : []));
+  const ambiguous = groups.flatMap((group, index) => (isAmbiguous(group) ? [{ group, index }] : []));
   result.asked = ambiguous.length;
   if (ambiguous.length === 0) return result;
 
@@ -83,6 +98,7 @@ export async function pickOriginals(
 
   async function runBatch(batch: typeof ambiguous) {
     // Songs are numbered within the batch; map them back to group indexes.
+    result.usage.requests += 1;
     const prompt = `Artist: ${artistName}\n\n${batch.map((b, i) => describe(b.group, i)).join("\n")}`;
     const raw = await withTimeout(
       ai.run(CURATION_MODEL, {
@@ -107,7 +123,8 @@ export async function pickOriginals(
     const { picks } = PicksSchema.parse(JSON.parse(json));
     for (const { song, version } of picks) {
       const entry = batch[song];
-      if (entry && version >= 0 && version < entry.group.recordings.length) result.picks.set(entry.index, version);
+      const recording = entry?.group.recordings[version];
+      if (entry && recording && isCandidate(recording)) result.picks.set(entry.index, version);
     }
     if (picks.length < batch.length) result.complete = false;
   }

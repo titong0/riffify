@@ -22,7 +22,7 @@ export const RULES = {
  */
 export async function loadArtistGame(deps: IngestDeps & { db: Db; now: Date }, pool: Pool) {
   const ingestion = await ensureIngested(deps, pool.artistId, deps.now);
-  if (ingestion.status === "preparing") return { status: "preparing" as const };
+  if (ingestion.status === "preparing") return { status: "preparing" as const, progress: ingestion.progress };
   if (ingestion.status === "failed") {
     throw new TRPCError({ code: "NOT_FOUND", message: `Could not load this artist: ${ingestion.error}` });
   }

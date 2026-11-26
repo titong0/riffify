@@ -33,18 +33,21 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 /**
  * Thin, validated Deezer API client. Retries only what is worth retrying:
- * network errors, 5xx and Deezer's "quota exceeded" (50 requests / 5 s).
+ * network errors, 5xx and Deezer's "quota exceeded" (50 requests / 5 s per
+ * IP; Workers share egress IPs, so production hits it even when we don't).
  */
 export function createDeezerClient(fetchImpl: FetchLike = fetch, maxRetries = 4) {
   async function get<T extends z.ZodType>(path: string, schema: T): Promise<z.infer<T> | null> {
     let lastError: unknown;
+    let backoff = 0;
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      if (attempt > 0) await sleep(250 * 2 ** (attempt - 1) + Math.random() * 250);
+      if (attempt > 0) await sleep(backoff);
       let json: unknown;
       try {
         const res = await fetchImpl(`${BASE_URL}${path}`, { headers: { accept: "application/json" } });
         if (res.status >= 500 || res.status === 429) {
           lastError = new DeezerError(`HTTP ${res.status} for ${path}`);
+          backoff = 250 * 2 ** attempt + Math.random() * 250;
           continue;
         }
         if (!res.ok) throw new DeezerError(`HTTP ${res.status} for ${path}`);
@@ -52,6 +55,7 @@ export function createDeezerClient(fetchImpl: FetchLike = fetch, maxRetries = 4)
       } catch (error) {
         if (error instanceof DeezerError) throw error;
         lastError = error;
+        backoff = 250 * 2 ** attempt + Math.random() * 250;
         continue;
       }
       const deezerError = DeezerErrorSchema.safeParse(json);
@@ -60,6 +64,8 @@ export function createDeezerClient(fetchImpl: FetchLike = fetch, maxRetries = 4)
         if (code === NOT_FOUND) return null;
         if (code === QUOTA_EXCEEDED) {
           lastError = new DeezerError(`quota exceeded for ${path}`, code);
+          // The quota is per 5 s window and egress IPs are shared, so wait for the window to roll.
+          backoff = 1_000 * (attempt + 1) + Math.random() * 1_000;
           continue;
         }
         throw new DeezerError(`Deezer error ${code} for ${path}: ${message ?? "unknown"}`, code);

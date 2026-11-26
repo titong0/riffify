@@ -52,6 +52,8 @@ export const es: Messages = {
     preparingNotice:
       "Es la primera vez que alguien juega con este artista. Estamos reuniendo sus canciones, solo tarda unos segundos...",
     preparingWait: "Un momento, por favor",
+    preparingReleases: (done: number, total: number) => `${done} de ${total} lanzamientos`,
+    preparingEta: (seconds: number) => (seconds <= 3 ? "Ya casi" : `Faltan unos ${seconds} s`),
   },
   game: {
     soundsLike: "Esto suena a...",
