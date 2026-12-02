@@ -5,7 +5,7 @@ import { ensureIngested, type IngestDeps } from "../catalog/ingest";
 import type { Db } from "../db/client";
 import { artists, tracks } from "../db/schema";
 import type { Pool } from "./pool";
-import { toReveal } from "./service";
+import { catalogStampQuery, toReveal, toStamp } from "./service";
 
 /** Game rules, sent with every game so the client never hardcodes them. */
 export const RULES = {
@@ -27,13 +27,16 @@ export async function loadArtistGame(deps: IngestDeps & { db: Db; now: Date }, p
     throw new TRPCError({ code: "NOT_FOUND", message: `Could not load this artist: ${ingestion.error}` });
   }
 
-  const [artist, options, slug] = await Promise.all([
+  const [artist, [options, stamp], slug] = await Promise.all([
     deps.db.query.artists.findFirst({ where: eq(artists.id, pool.artistId) }),
-    deps.db
-      .select({ id: tracks.id, title: tracks.title })
-      .from(tracks)
-      .where(eq(tracks.artistId, pool.artistId))
-      .orderBy(asc(tracks.title)),
+    deps.db.batch([
+      deps.db
+        .select({ id: tracks.id, title: tracks.title })
+        .from(tracks)
+        .where(eq(tracks.artistId, pool.artistId))
+        .orderBy(asc(tracks.title)),
+      catalogStampQuery(deps.db, pool.artistId),
+    ]),
     canonicalSlug(deps.db, pool.artistId),
   ]);
   if (!artist) throw new TRPCError({ code: "NOT_FOUND", message: "Unknown artist" });
@@ -43,6 +46,8 @@ export async function loadArtistGame(deps: IngestDeps & { db: Db; now: Date }, p
     artist: { id: artist.id, name: artist.name, pictureUrl: artist.pictureUrl, slug: slug ?? String(artist.id) },
     // The guess list always holds every song, so it never hints at the pool.
     options,
+    /** Which catalog `options` came from; see `catalogStampQuery`. */
+    catalog: toStamp(stamp),
     rules: RULES,
   };
 }

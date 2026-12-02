@@ -3,7 +3,7 @@ import type { Db } from "../db/client";
 import { burstRounds } from "../db/schema";
 import { pickTrack } from "./pick";
 import type { Pool } from "./pool";
-import { poolTrackIds } from "./service";
+import { catalogStampQuery, poolIds, poolTracksQuery, toStamp } from "./service";
 
 /** Rounds older than this are deleted; a round is played in minutes. */
 const ROUND_TTL_MS = 24 * 60 * 60 * 1000;
@@ -13,10 +13,11 @@ const PRUNE_PROBABILITY = 0.02;
 /**
  * Starts a round with a random song from the pool. Songs from the session's
  * recent rounds are avoided until the pool runs out (same rule as daily puzzles).
+ * Also returns the stamp of the catalog the song was drawn from.
  */
 export async function createRound(db: Db, pool: Pool, recentRoundIds: string[], now: Date, random = Math.random) {
-  const [candidates, recent] = await Promise.all([
-    poolTrackIds(db, pool),
+  const [[all, stamp], recent] = await Promise.all([
+    db.batch([poolTracksQuery(db, pool), catalogStampQuery(db, pool.artistId)]),
     recentRoundIds.length
       ? db
           .select({ id: burstRounds.id, trackId: burstRounds.trackId })
@@ -24,6 +25,7 @@ export async function createRound(db: Db, pool: Pool, recentRoundIds: string[], 
           .where(inArray(burstRounds.id, recentRoundIds))
       : Promise.resolve([]),
   ]);
+  const candidates = poolIds(all, pool);
   if (candidates.length === 0) throw new Error(`pool ${pool.artistId}/${pool.mode} has no songs`);
   const trackById = new Map(recent.map((r) => [r.id, r.trackId]));
   const history = recentRoundIds.flatMap((id) => (trackById.has(id) ? [trackById.get(id)!] : []));
@@ -40,7 +42,7 @@ export async function createRound(db: Db, pool: Pool, recentRoundIds: string[], 
     const cutoff = new Date(now.getTime() - ROUND_TTL_MS).toISOString();
     await db.delete(burstRounds).where(lt(burstRounds.createdAt, cutoff));
   }
-  return round;
+  return { ...round, catalog: toStamp(stamp) };
 }
 
 export function findRound(db: Db, id: string) {

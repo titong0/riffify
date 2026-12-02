@@ -16,12 +16,19 @@ export const puzzleRouter = router({
    */
   today: publicProcedure.input(z.object({ pool: PoolSchema })).query(async ({ ctx, input }) => {
     const { pool } = input;
-    const game = await loadArtistGame(ctx, pool);
+    let game = await loadArtistGame(ctx, pool);
     if (game.status === "preparing") return game;
 
     const date = utcDate(ctx.now);
     // Created here so the puzzle exists before the audio request arrives.
-    await getOrCreatePuzzle(ctx.db, pool, date);
+    const puzzle = await getOrCreatePuzzle(ctx.db, pool, date);
+    // A rebuild between reading the guess list and picking the song can leave
+    // the answer out of the list. Rebuilds keep the answers of active puzzles,
+    // so reading the list again now always includes it.
+    if (!game.options.some((o) => o.id === puzzle.trackId)) {
+      game = await loadArtistGame(ctx, pool);
+      if (game.status === "preparing") return game;
+    }
     return { ...game, date, pool, audioUrl: audioPath(pool, date) };
   }),
 

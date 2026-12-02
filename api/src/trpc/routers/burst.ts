@@ -27,7 +27,9 @@ export const burstRouter = router({
     .input(z.object({ pool: PoolSchema, recentRoundIds: z.array(RoundIdSchema).max(60).default([]) }))
     .mutation(async ({ ctx, input }) => {
       const round = await createRound(ctx.db, input.pool, input.recentRoundIds, ctx.now);
-      return { roundId: round.id, audioUrl: `/api/audio/round/${round.id}` };
+      // `catalog` differs from the session's when the catalog was rebuilt since
+      // `start`: the client then reloads the guess list before showing the round.
+      return { roundId: round.id, audioUrl: `/api/audio/round/${round.id}`, catalog: round.catalog };
     }),
 
   guess: publicProcedure

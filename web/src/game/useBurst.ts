@@ -1,11 +1,11 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { poolKey } from "../lib/pool";
 import { loadBestStreak, rememberArtist, saveBestStreak, type Attempt } from "../lib/storage";
 import { trpc, type BurstSession, type Reveal, type SongOption } from "../lib/trpc";
 import { roundView, statusOf, toAttempt, type GuessControls } from "./round";
 
-type Round = { roundId: string; audioUrl: string };
+type Round = { roundId: string; audioUrl: string; catalog: string };
 /** Round ids sent back so the server avoids repeating songs within a session. */
 const RECENT_ROUNDS = 50;
 
@@ -14,10 +14,18 @@ const RECENT_ROUNDS = 50;
  * a daily puzzle (the server keeps the answer), and the next round is fetched
  * while the result is on screen so "next" is instant. Nothing but the best
  * streak is stored: reloading starts a new session.
+ *
+ * The catalog can be rebuilt mid-session (new rules, new releases, the model's
+ * picks), and later rounds come from the new one. Each round says which
+ * catalog it was drawn from; when that isn't the session's, the guess list is
+ * reloaded before the round is shown, so the answer is always in it.
  */
 export function useBurst(session: BurstSession) {
   const { pool, rules } = session;
   const key = poolKey(pool);
+  const queryClient = useQueryClient();
+  const catalog = useRef(session.catalog);
+  catalog.current = session.catalog;
   const nextRound = useMutation(trpc.burst.next.mutationOptions());
   const checkGuess = useMutation(trpc.burst.guess.mutationOptions());
 
@@ -50,10 +58,16 @@ export function useBurst(session: BurstSession) {
     const pending = queued.current ?? fetchRound();
     queued.current = null;
     const r = await pending;
+    if (r.catalog !== catalog.current) {
+      // Updates the cached session, so the new guess list arrives as props.
+      await queryClient
+        .fetchQuery({ ...trpc.burst.start.queryOptions({ pool }), staleTime: 0 })
+        .catch(() => {});
+    }
     setRound(r);
     setAttempts([]);
     setReveal(null);
-  }, [fetchRound]);
+  }, [fetchRound, queryClient, pool]);
 
   // First round. The ref keeps React's double mount in development from creating two.
   const started = useRef(false);
