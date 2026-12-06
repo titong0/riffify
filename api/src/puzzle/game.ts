@@ -26,11 +26,7 @@ export const BURST_RULES = {
   clipSeconds: [0.5, 1.5, 4],
   /** Songs in one run. */
   songs: 10,
-  /**
-   * Added to the run's time for each wrong guess and each passed song.
-   * Passing is the quick way out, and a blind guess might land, so both cost
-   * more than it takes to listen again.
-   */
+  /** Added to the run's time for each passed song, since passing is the quick way out. */
   penaltySeconds: 7,
 } as const;
 

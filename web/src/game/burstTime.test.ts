@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { formatRunTime, runSeconds, songPenalty } from "./burstTime";
+import { formatRunTime, isBetter, runSeconds, songPenalty } from "./burstTime";
 
 describe("burst time", () => {
-  it("charges each wrong guess and a pass", () => {
-    expect(songPenalty("won", 0, 7)).toBe(0);
-    expect(songPenalty("won", 2, 7)).toBe(14);
-    expect(songPenalty("passed", 0, 7)).toBe(7);
-    expect(songPenalty("passed", 1, 7)).toBe(14);
-    expect(songPenalty("lost", 3, 7)).toBe(21);
+  it("only charges passing", () => {
+    expect(songPenalty("won", 7)).toBe(0);
+    expect(songPenalty("lost", 7)).toBe(0);
+    expect(songPenalty("passed", 7)).toBe(7);
+  });
+
+  it("ranks by songs guessed, then time", () => {
+    expect(isBetter({ guessed: 9, ms: 90_000 }, { guessed: 8, ms: 20_000 })).toBe(true);
+    expect(isBetter({ guessed: 8, ms: 19_000 }, { guessed: 8, ms: 20_000 })).toBe(true);
+    expect(isBetter({ guessed: 8, ms: 21_000 }, { guessed: 8, ms: 20_000 })).toBe(false);
+    expect(isBetter({ guessed: 0, ms: 1 }, null)).toBe(true);
   });
 
   it("adds song times and penalties", () => {

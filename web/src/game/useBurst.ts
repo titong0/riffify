@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { poolKey } from "../lib/pool";
-import { loadBestTime, rememberArtist, saveBestTime, type Attempt } from "../lib/storage";
+import { loadBurstBest, rememberArtist, saveBurstBest, type Attempt } from "../lib/storage";
 import { trpc, type BurstSession, type Reveal, type SongOption } from "../lib/trpc";
 import { loadClip, unlockAudio } from "./burstAudio";
-import { runSeconds, songPenalty, type SongOutcome } from "./burstTime";
+import { isBetter, runSeconds, songPenalty, type SongOutcome } from "./burstTime";
 import { roundView, toAttempt } from "./round";
 
 export type BurstRound = { roundId: string; audioUrl: string; catalog: string; buffer: AudioBuffer };
@@ -15,16 +15,14 @@ export type SongResult = {
   attempt: number;
   /** On the clock. */
   seconds: number;
-  /** Added for wrong guesses and passing. */
+  /** Added for passing. */
   penalty: number;
   /** Filled in a moment later for passed songs. */
   reveal: Reveal | null;
 };
 type Phase = "intro" | "running" | "done";
-/** The last thing that happened, for a brief flash on screen. `id` changes every time. */
-export type BurstEvent =
-  | { id: number; kind: "miss"; penalty: number }
-  | { id: number; kind: "song"; result: SongResult };
+/** The last finished song, for a brief flash on screen. `id` changes every time. */
+export type BurstEvent = { id: number; result: SongResult };
 
 /** Rounds kept ready (created and their audio decoded) ahead of the current one. */
 const LOOKAHEAD = 5;
@@ -33,9 +31,9 @@ const RECENT_ROUNDS = 50;
 
 /**
  * Burst mode: a race through `rules.songs` random songs from one pool,
- * scored by time. The clock runs while a song is on screen (not while a guess
- * is being checked or a round is loading); wrong guesses and passed songs add
- * `rules.penaltySeconds` each. Rounds are prepared ahead, audio included, so
+ * scored by songs guessed, then time. The clock runs while a song is on
+ * screen (not while a guess is being checked or a round is loading); each
+ * passed song adds `rules.penaltySeconds`. Rounds are prepared ahead, audio included, so
  * moving on is instant.
  *
  * The catalog can be rebuilt mid-session. Each round says which catalog it
@@ -58,7 +56,7 @@ export function useBurst(session: BurstSession) {
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [results, setResults] = useState<SongResult[]>([]);
   const [event, setEvent] = useState<BurstEvent | null>(null);
-  const [best, setBest] = useState(() => loadBestTime(key));
+  const [best, setBest] = useState(() => loadBurstBest(key));
   const [newBest, setNewBest] = useState(false);
   const clock = useSongClock();
 
@@ -135,27 +133,27 @@ export function useBurst(session: BurstSession) {
   }
 
   function finishSong(outcome: SongOutcome, attempt: number, seconds: number, reveal: Reveal | null) {
-    const misses = attempts.filter((a) => a.type === "fail").length + (outcome === "lost" ? 1 : 0);
     const result: SongResult = {
       roundId: round!.roundId,
       outcome,
       attempt,
       seconds,
-      penalty: songPenalty(outcome, misses, rules.penaltySeconds),
+      penalty: songPenalty(outcome, rules.penaltySeconds),
       reveal,
     };
-    setEvent({ id: Date.now(), kind: "song", result });
+    setEvent({ id: Date.now(), result });
     // Through the updater, since a passed song's reveal may have landed meanwhile.
     setResults((all) => [...all, result]);
     if (results.length + 1 < rules.songs) return void advance();
 
     setRound(null);
     setPhase("done");
-    const ms = Math.round(runSeconds([...results, result]) * 1000);
-    if (best === null || ms < best) {
-      setBest(ms);
+    const all = [...results, result];
+    const run = { guessed: all.filter((r) => r.outcome === "won").length, ms: Math.round(runSeconds(all) * 1000) };
+    if (isBetter(run, best)) {
+      setBest(run);
       setNewBest(true);
-      saveBestTime(key, ms);
+      saveBurstBest(key, run);
     }
   }
 
@@ -176,7 +174,6 @@ export function useBurst(session: BurstSession) {
     if (result.correct) return finishSong("won", attempt, seconds, result.reveal);
     if (result.reveal) return finishSong("lost", attempt, seconds, result.reveal);
     setAttempts([...attempts, toAttempt(option, false)]);
-    setEvent({ id: Date.now(), kind: "miss", penalty: rules.penaltySeconds });
     clock.resume();
   }
 
@@ -204,8 +201,6 @@ export function useBurst(session: BurstSession) {
     view,
     results,
     event,
-    /** Penalties so far in the current song (wrong guesses). */
-    songPenalty: attempts.filter((a) => a.type === "fail").length * rules.penaltySeconds,
     best,
     newBest,
     clock,

@@ -13,7 +13,6 @@ import Combobox from "./Game-thingies/Combobox";
 import PlaytimeBar from "./Game-thingies/PlaytimeBar";
 import { VolumeSlider } from "./Game-thingies/VolumeSlider";
 import CTA from "./common/CTA";
-import StarButton from "./common/StarButton";
 
 /** Burst mode screen: an intro, the timed run, then the run's summary. */
 const Burst = ({ session }: { session: BurstSession }) => {
@@ -35,23 +34,26 @@ const Burst = ({ session }: { session: BurstSession }) => {
 
 type Props = { burst: BurstState; session: BurstSession };
 
-const Intro = ({ burst, session }: Props) => (
-  <section className="flex flex-col items-center gap-4 px-3 py-4 text-center animate-[fade-in_300ms]">
-    <p className="text-lg">{t.burst.intro(burst.rules.songs)}</p>
-    <ul className="flex flex-col gap-1 text-sm text-muted">
-      {t.burst.rules(burst.rules.penaltySeconds).map((rule) => (
-        <li key={rule}>{rule}</li>
-      ))}
-    </ul>
-    {burst.best !== null && (
-      <p className="text-sm">
-        {t.burst.best}: <b className="tabular-nums">{formatTime(burst.best / 1000, 2)} s</b>
+/** A red record to press, the run's shape in one line, and the record to beat. */
+const Intro = ({ burst }: Props) => (
+  <section className="flex flex-col items-center gap-6 px-3 py-10 animate-[fade-in_300ms]">
+    <button
+      autoFocus
+      type="button"
+      onClick={burst.start}
+      className="flex items-center justify-center rounded-full size-44 bg-accent text-on-accent transition
+        shadow-[0_0_0_10px_var(--color-surface),0_0_0_11px_var(--color-line)]
+        bg-[image:repeating-radial-gradient(circle,transparent_0_3px,rgb(255_255_255/0.08)_3px_4px)]
+        hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-[14px] focus-visible:outline-accent"
+    >
+      <span className="text-lg font-extrabold tracking-[0.12em] pl-[0.12em] uppercase font-display">{t.burst.start}</span>
+    </button>
+    <p className="text-sm tracking-[0.3em] uppercase text-muted">{t.burst.shape(burst.rules.songs, burst.rules.maxAttempts)}</p>
+    {burst.best && (
+      <p className="text-sm tabular-nums">
+        {t.burst.best} <b>{formatBest(burst.best, burst.rules.songs)}</b>
       </p>
     )}
-    <CTA autoFocus className="w-full p-3 text-xl font-bold" onClick={burst.start}>
-      {t.burst.start}
-    </CTA>
-    <StarButton artist={session.artist} />
   </section>
 );
 
@@ -63,7 +65,7 @@ const Run = ({ burst, session }: Props) => {
         <span className="font-bold tabular-nums">{t.burst.song(Math.min(burst.results.length + 1, rules.songs), rules.songs)}</span>
         <LiveClock burst={burst} />
         <span className="text-sm tabular-nums text-muted">
-          {burst.best !== null && `${t.burst.best} ${formatTime(burst.best / 1000, 2)}`}
+          {burst.best && `${t.burst.best} ${formatBest(burst.best, rules.songs)}`}
         </span>
       </div>
       {/* Remounts per event so the animation replays. */}
@@ -136,6 +138,21 @@ const Controls = ({ burst, options }: { burst: BurstState; options: SongOption[]
     if (window.matchMedia("(pointer: fine)").matches) document.getElementById("song-choose-input")?.focus();
   }, []);
 
+  // Alt+← (or Alt+A) for more audio, Alt+→ (or Alt+D) to pass. A and D cover keyboards without arrows.
+  const { skip, pass } = burst;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      const action = e.code === "ArrowLeft" || e.code === "KeyA" ? skip : e.code === "ArrowRight" || e.code === "KeyD" ? pass : null;
+      if (!action) return;
+      // Alt+← is also the browser's "back".
+      e.preventDefault();
+      action();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [skip, pass]);
+
   return (
     <div className="flex flex-col gap-2 px-2">
       <Combobox
@@ -153,26 +170,41 @@ const Controls = ({ burst, options }: { burst: BurstState; options: SongOption[]
       {burst.error ? <p className="text-sm text-danger">{errorMessage(burst.error)}</p> : null}
       <div className="flex items-center justify-between w-full gap-2">
         <button
-          className="px-3 py-2 border border-current rounded-box enabled:hover:bg-hover disabled:opacity-50"
+          className="flex items-center gap-2 px-3 py-2 border border-current rounded-box enabled:hover:bg-hover disabled:opacity-50"
           disabled={!view.canSkip || burst.pending}
           type="button"
           onClick={burst.skip}
+          aria-keyshortcuts="Alt+ArrowLeft Alt+A"
         >
+          <Key>Alt ←</Key>
           {view.canSkip && view.nextSkipSeconds
             ? t.burst.more(formatSeconds(view.nextSkipSeconds - view.unlockedSeconds))
             : t.game.noSkips}
         </button>
-        <CTA className="px-6 py-2 w-fit" disabled={burst.pending} onClick={burst.pass}>
+        <CTA
+          className="flex items-center gap-2 px-6 py-2 w-fit"
+          disabled={burst.pending}
+          onClick={burst.pass}
+          aria-keyshortcuts="Alt+ArrowRight Alt+D"
+        >
           {burst.pending ? t.game.checking : t.burst.pass}
+          <Key>Alt →</Key>
         </CTA>
       </div>
     </div>
   );
 };
 
+/** Shortcut hint, only where there is a keyboard. */
+const Key = ({ children }: { children: string }) => (
+  <kbd className="hidden [@media(pointer:fine)]:inline text-[0.65rem] font-sans opacity-60" aria-hidden>
+    {children}
+  </kbd>
+);
+
 /** The run's time so far, penalties included, ticking on its own so the rest of the screen doesn't re-render. */
 const LiveClock = ({ burst }: { burst: BurstState }) => {
-  const done = runSeconds(burst.results) + burst.songPenalty;
+  const done = runSeconds(burst.results);
   const [, setFrame] = useState(0);
   const { clock } = burst;
   useEffect(() => {
@@ -193,9 +225,7 @@ const LiveClock = ({ burst }: { burst: BurstState }) => {
 /** What just happened, briefly, while play goes on. */
 const Flash = ({ event }: { event: BurstEvent }) => (
   <p className="absolute inset-0 flex items-center justify-center gap-2 font-bold animate-[pop_1600ms_forwards] pointer-events-none">
-    {event.kind === "miss" ? (
-      <Penalty seconds={event.penalty} />
-    ) : event.result.outcome === "won" ? (
+    {event.result.outcome === "won" ? (
       <span className="text-2xl text-ink">{formatTime(event.result.seconds, 2)} s</span>
     ) : (
       <span className="text-muted">
@@ -218,14 +248,18 @@ const Summary = ({ burst, session }: Props) => {
   const url = location.origin + location.pathname;
   return (
     <section className="flex flex-col items-center gap-4 px-3 py-3 animate-[fade-in_300ms]">
-      <p className="text-sm text-muted">{t.burst.guessed(guessed, burst.results.length)}</p>
-      <p className="text-6xl font-bold tabular-nums animate-[fade-in_600ms]">{formatTime(time, 2)} s</p>
+      <p className="flex items-baseline gap-4 tabular-nums animate-[fade-in_600ms]">
+        <span className="text-4xl font-bold text-accent">
+          {guessed}/{burst.results.length}
+        </span>
+        <span className="text-6xl font-bold">{formatTime(time, 2)} s</span>
+      </p>
       {burst.newBest ? (
         <p className="font-bold text-accent">{t.burst.newBest}</p>
       ) : (
-        burst.best !== null && (
-          <p className="text-sm">
-            {t.burst.best}: <b className="tabular-nums">{formatTime(burst.best / 1000, 2)} s</b>
+        burst.best && (
+          <p className="text-sm tabular-nums">
+            {t.burst.best} <b>{formatBest(burst.best, burst.rules.songs)}</b>
           </p>
         )
       )}
@@ -293,6 +327,10 @@ const SongLine = ({ result }: { result: SongResult }) => {
     </span>
   );
 };
+
+function formatBest(best: { guessed: number; ms: number }, songs: number) {
+  return `${best.guessed}/${songs} · ${formatTime(best.ms / 1000, 2)} s`;
+}
 
 function formatTime(seconds: number, digits: 1 | 2) {
   return formatRunTime(seconds, digits, locale);

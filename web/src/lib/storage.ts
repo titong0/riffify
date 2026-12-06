@@ -181,12 +181,13 @@ export function rememberArtist(artist: ArtistRef) {
   }
 }
 
-/** Fastest burst mode run per pool, in milliseconds (penalties included). */
-export function loadBestTime(poolKey: string): number | null {
-  return read(`burst-time:${poolKey}`, z.number().int().positive()) ?? null;
+const BurstBestSchema = z.object({ guessed: z.number().int().nonnegative(), ms: z.number().int().positive() });
+
+/** Best burst mode run per pool: most songs guessed, then least time (penalties included). */
+export function loadBurstBest(poolKey: string): z.infer<typeof BurstBestSchema> | null {
+  return read(`burst-best:${poolKey}`, BurstBestSchema) ?? null;
 }
 
-export function saveBestTime(poolKey: string, ms: number) {
-  const best = loadBestTime(poolKey);
-  if (best === null || ms < best) write(`burst-time:${poolKey}`, ms);
+export function saveBurstBest(poolKey: string, best: z.infer<typeof BurstBestSchema>) {
+  write(`burst-best:${poolKey}`, best);
 }

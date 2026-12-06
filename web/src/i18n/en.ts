@@ -84,12 +84,7 @@ export const en = {
   burst: {
     pageTitle: (name: string) => `${name} burst · Sacala`,
     heading: "burst",
-    intro: (songs: number) => `${songs} songs against the clock. How fast can you get them?`,
-    rules: (penalty: number) => [
-      "Each song plays by itself. You get 3 tries.",
-      `Every wrong guess and every pass adds ${penalty} seconds.`,
-      "Lowest time wins.",
-    ],
+    shape: (songs: number, tries: number) => `${songs} songs · ${tries} tries`,
     daily: "Today's song",
     start: "Start",
     getReady: "Getting the songs ready...",
@@ -101,13 +96,12 @@ export const en = {
     passed: "Passed",
     missed: "Missed",
     onAttempt: (n: number) => `Got it on try ${n}`,
-    guessed: (n: number, total: number) => `${n} of ${total} guessed`,
     newBest: "New best!",
     again: "Another burst",
     shareText: (artist: string, guessed: number, total: number, seconds: string) =>
       guessed === total
-        ? `I got ${total} ${artist} songs in ${seconds} s on Sacala`
-        : `I got ${guessed} of ${total} ${artist} songs in ${seconds} s on Sacala`,
+        ? `I got ${total} ${artist} songs in ${seconds} s on Sacala burst mode`
+        : `I got ${guessed} of ${total} ${artist} songs in ${seconds} s on Sacala burst mode`,
   },
   result: {
     won: "You won!",

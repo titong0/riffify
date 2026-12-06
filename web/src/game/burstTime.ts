@@ -1,13 +1,22 @@
 /**
- * Burst mode is scored by time alone: the seconds spent on each song plus a
- * fixed penalty for every wrong guess and every passed song. Lower is better.
+ * Burst mode is scored by songs guessed, then time: the seconds spent on
+ * each song plus a fixed penalty for every passed song. Wrong guesses cost
+ * nothing extra; they already cost the song when the tries run out.
  */
 
 export type SongOutcome = "won" | "lost" | "passed";
 
-/** Penalty seconds for one song: one per wrong guess, one for passing it. */
-export function songPenalty(outcome: SongOutcome, misses: number, penaltySeconds: number): number {
-  return (misses + (outcome === "passed" ? 1 : 0)) * penaltySeconds;
+/** Penalty seconds for one song: only passing costs time. */
+export function songPenalty(outcome: SongOutcome, penaltySeconds: number): number {
+  return outcome === "passed" ? penaltySeconds : 0;
+}
+
+export type RunScore = { guessed: number; ms: number };
+
+/** More songs guessed wins; on a tie, less time. */
+export function isBetter(run: RunScore, best: RunScore | null): boolean {
+  if (!best) return true;
+  return run.guessed !== best.guessed ? run.guessed > best.guessed : run.ms < best.ms;
 }
 
 export function runSeconds(songs: readonly { seconds: number; penalty: number }[]): number {
