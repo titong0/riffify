@@ -1,6 +1,6 @@
 # Sacala
 
-Sacala (https://sacala.pages.dev) is a web app for playing Heardle with any artist: every day
+Sacala (https://sacala.pages.dev) is a guess-the-song game for any artist: every day
 (UTC) each artist gets a song, and you guess it from as little audio as possible. It has a
 Japanese-inspired white and red look and speaks Spanish and English.
 

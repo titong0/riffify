@@ -4,7 +4,7 @@ import { t } from "../../i18n";
 import AlertDialogWrapper from "../common/AlertDialogWrapper";
 import CTA from "../common/CTA";
 
-export const HeardleExplanationDisplay = () => (
+export const HowItWorksButton = () => (
   <AlertDialog.Root>
     <AlertDialog.Trigger aria-label={t.explainer.title}>
       <AiOutlineQuestionCircle className="absolute top-0 text-accent right-0" size={10} />
@@ -14,7 +14,7 @@ export const HeardleExplanationDisplay = () => (
       <AlertDialog.Content aria-describedby={undefined}>
         <AlertDialogWrapper>
           <AlertDialog.Title className="text-2xl font-bold text-center">{t.explainer.title}</AlertDialog.Title>
-          <HeardleExplanation />
+          <HowItWorks />
           <AlertDialog.Action asChild>
             <CTA className="w-full p-2">{t.common.ok}</CTA>
           </AlertDialog.Action>
@@ -24,7 +24,7 @@ export const HeardleExplanationDisplay = () => (
   </AlertDialog.Root>
 );
 
-const HeardleExplanation = () => {
+const HowItWorks = () => {
   const [daily, everyone, guess, compare] = t.explainer.items;
   return (
     <div className="w-full sm:px-4">

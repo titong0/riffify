@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { HeardleExplanationDisplay } from "./modals/HeardleExplanation";
+import { HowItWorksButton } from "./modals/HowItWorks";
 
 /** A red record that doubles as a rising sun. */
 const Disc = () => (
@@ -28,7 +28,7 @@ const Hero = () => {
         {tagline.before}{" "}
         <span className="relative pr-3">
           {tagline.word}
-          <HeardleExplanationDisplay />
+          <HowItWorksButton />
         </span>{" "}
         {tagline.after}{" "}
         <span className="underline decoration-accent decoration-2 underline-offset-4">{tagline.any}</span>{" "}

@@ -2,7 +2,7 @@ import { ArtistLink } from "./ArtistLink";
 import type { ArtistRef } from "../../lib/storage";
 
 // WHO CALLS THIS A BUBBLE?!!?!!?!??!?!?! I am not sure. I do
-const HeardleBubble = ({ artist }: { artist: ArtistRef }) => (
+const ArtistBubble = ({ artist }: { artist: ArtistRef }) => (
   <ArtistLink
     className="relative w-3/4 overflow-hidden border rounded-box shrink-0 snap-center"
     slug={artist.slug ?? String(artist.id)}
@@ -19,4 +19,4 @@ const HeardleBubble = ({ artist }: { artist: ArtistRef }) => (
   </ArtistLink>
 );
 
-export default HeardleBubble;
+export default ArtistBubble;

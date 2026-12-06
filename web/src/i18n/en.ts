@@ -17,10 +17,10 @@ export const en = {
   home: {
     title: "Sacala",
     kicker: "Today's song",
-    tagline: { before: "Play", word: "heardle", after: "for", any: "any", end: "artist you want!" },
+    tagline: { before: "The", word: "song of the day", after: "from", any: "any", end: "artist" },
   },
   explainer: {
-    title: "What is a heardle?",
+    title: "How does it work?",
     items: [
       "Every day (UTC), a random song for each artist is selected.",
       "You, your friends, a person on the other side of the planet:",
@@ -37,8 +37,8 @@ export const en = {
     playlistLabel: "Type your playlist's url",
     playlistPlaceholder: "Coming soon: Deezer, YouTube and Spotify playlists",
     goToPlaylist: "Go to playlist",
-    noRecent: "You haven't played any heardles recently.",
-    favorites: "Favorite heardles",
+    noRecent: "No recent artists yet.",
+    favorites: "Your favorites",
     resultsTitle: (q: string) => `Search results for ${q}`,
     resultsFor: "Results for:",
     noResults: "No results",
@@ -46,8 +46,8 @@ export const en = {
     fans: (count: string) => `${count} fans`,
   },
   artist: {
-    pageTitle: (name: string) => `${name} heardle`,
-    heading: "heardle",
+    pageTitle: (name: string) => `${name} · Sacala`,
+    heading: "Sacala",
     modes: { top: "Top songs", all: "ALL SONGS", burst: "Burst" },
     allSuffix: " (ALL SONGS)",
     notFoundTitle: "We couldn't find that artist",
@@ -145,7 +145,7 @@ export const en = {
     nothingHere: "Nothing here",
   },
   playlist: {
-    title: "Playlist heardles are coming soon",
+    title: "Playlists are coming soon",
     body: "Deezer, YouTube and Spotify playlists are next on the list.",
     back: "Back home",
   },

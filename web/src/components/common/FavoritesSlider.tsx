@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useFavorites } from "../../lib/storage";
 import { t } from "../../i18n";
-import HeardleBubble from "./HeardleBubble";
+import ArtistBubble from "./ArtistBubble";
 
 const FavoritesSlider = () => {
   const favorites = useFavorites();
@@ -36,7 +36,7 @@ const FavoritesSlider = () => {
           ref={parentRef}
         >
           {favorites.map((artist) => (
-            <HeardleBubble artist={artist} key={artist.id} />
+            <ArtistBubble artist={artist} key={artist.id} />
           ))}
         </div>
         <button
