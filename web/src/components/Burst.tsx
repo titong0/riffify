@@ -112,11 +112,11 @@ const ClipPlayer = ({
   const clip = useBufferClip(round.buffer, unlockedSeconds);
   const [volume, setLocalVolume] = useState(getVolume);
 
-  // Alt+↑ (or Alt+W) plays or pauses, next to Alt+←/→ for more audio and pass.
+  // Alt+↑ (or Alt+I) plays or pauses, next to Alt+←/→ for more audio and pass.
   const { toggle } = clip;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.altKey || e.ctrlKey || e.metaKey || (e.code !== "ArrowUp" && e.code !== "KeyW")) return;
+      if (!e.altKey || e.ctrlKey || e.metaKey || (e.code !== "ArrowUp" && e.code !== "KeyI")) return;
       e.preventDefault();
       e.stopPropagation();
       toggle();
@@ -132,7 +132,7 @@ const ClipPlayer = ({
         className="w-6 h-6"
         onClick={clip.toggle}
         aria-label={clip.playing ? t.game.pause : t.game.play}
-        aria-keyshortcuts="Alt+ArrowUp Alt+W"
+        aria-keyshortcuts="Alt+ArrowUp Alt+I"
         title="Alt ↑"
       >
         {clip.playing ? <MdPause size={30} /> : <BsFillPlayFill size={25} />}
@@ -158,12 +158,12 @@ const Controls = ({ burst, options }: { burst: BurstState; options: SongOption[]
     if (window.matchMedia("(pointer: fine)").matches) document.getElementById("song-choose-input")?.focus();
   }, []);
 
-  // Alt+← (or Alt+A) for more audio, Alt+→ (or Alt+D) to pass. Letters cover keyboards without arrows.
+  // Alt+← (or Alt+J) for more audio, Alt+→ (or Alt+L) to pass. I, J and L cover keyboards without arrows (and avoid Alt+D, the address bar).
   const { skip, pass } = burst;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey) return;
-      const action = e.code === "ArrowLeft" || e.code === "KeyA" ? skip : e.code === "ArrowRight" || e.code === "KeyD" ? pass : null;
+      const action = e.code === "ArrowLeft" || e.code === "KeyJ" ? skip : e.code === "ArrowRight" || e.code === "KeyL" ? pass : null;
       if (!action) return;
       // Alt+← is also the browser's "back".
       e.preventDefault();
@@ -196,7 +196,7 @@ const Controls = ({ burst, options }: { burst: BurstState; options: SongOption[]
           disabled={!view.canSkip || burst.pending}
           type="button"
           onClick={burst.skip}
-          aria-keyshortcuts="Alt+ArrowLeft Alt+A"
+          aria-keyshortcuts="Alt+ArrowLeft Alt+J"
         >
           <Key>Alt ←</Key>
           {view.canSkip && view.nextSkipSeconds
@@ -207,7 +207,7 @@ const Controls = ({ burst, options }: { burst: BurstState; options: SongOption[]
           className="flex items-center gap-2 px-6 py-2 w-fit"
           disabled={burst.pending}
           onClick={burst.pass}
-          aria-keyshortcuts="Alt+ArrowRight Alt+D"
+          aria-keyshortcuts="Alt+ArrowRight Alt+L"
         >
           {burst.pending ? t.game.checking : t.burst.pass}
           <Key>Alt →</Key>
