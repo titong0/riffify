@@ -5,9 +5,9 @@
   "buildCommand": "",
   "outputDirectory": "redirect",
   "redirects": [
-    { "source": "/", "destination": "https://riffify.pages.dev/", "permanent": true },
-    { "source": "/funding", "destination": "https://riffify.pages.dev/funding", "permanent": true },
-    { "source": "/search/:artist", "destination": "https://riffify.pages.dev/search?q=:artist", "permanent": true },
-    { "source": "/:path*", "destination": "https://riffify.pages.dev/", "permanent": true }
+    { "source": "/", "destination": "https://sacala.pages.dev/?lang=en", "permanent": true },
+    { "source": "/funding", "destination": "https://sacala.pages.dev/funding?lang=en", "permanent": true },
+    { "source": "/search/:artist", "destination": "https://sacala.pages.dev/search?q=:artist&lang=en", "permanent": true },
+    { "source": "/:path*", "destination": "https://sacala.pages.dev/?lang=en", "permanent": true }
   ]
 }
