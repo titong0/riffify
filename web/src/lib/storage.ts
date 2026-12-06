@@ -7,7 +7,20 @@ import type { Reveal } from "./trpc";
  * incompatible old data instead of crashing on it.
  */
 const VERSION = "v2";
-const key = (name: string) => `riffify:${VERSION}:${name}`;
+const PREFIX = "sacala";
+const key = (name: string) => `${PREFIX}:${VERSION}:${name}`;
+
+/** Keys were once prefixed with the site's old name; carry them over once. */
+try {
+  const OLD = `riffify:${VERSION}:`;
+  for (const old of Object.keys(localStorage).filter((k) => k.startsWith(OLD))) {
+    const renamed = key(old.slice(OLD.length));
+    if (localStorage.getItem(renamed) === null) localStorage.setItem(renamed, localStorage.getItem(old)!);
+    localStorage.removeItem(old);
+  }
+} catch {
+  // Storage blocked: nothing to migrate.
+}
 
 const RevealSchema = z.object({
   trackId: z.number(),
@@ -168,11 +181,12 @@ export function rememberArtist(artist: ArtistRef) {
   }
 }
 
-/** Longest burst mode streak per pool. */
-export function loadBestStreak(poolKey: string): number {
-  return read(`burst-best:${poolKey}`, z.number().int().nonnegative()) ?? 0;
+/** Fastest burst mode run per pool, in milliseconds (penalties included). */
+export function loadBestTime(poolKey: string): number | null {
+  return read(`burst-time:${poolKey}`, z.number().int().positive()) ?? null;
 }
 
-export function saveBestStreak(poolKey: string, streak: number) {
-  if (streak > loadBestStreak(poolKey)) write(`burst-best:${poolKey}`, streak);
+export function saveBestTime(poolKey: string, ms: number) {
+  const best = loadBestTime(poolKey);
+  if (best === null || ms < best) write(`burst-time:${poolKey}`, ms);
 }

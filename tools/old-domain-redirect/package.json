@@ -1,0 +1,12 @@
+{
+  "name": "old-domain-redirect",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler pages deploy public --project-name riffify --branch main"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261121.1",
+    "wrangler": "^4.166.0"
+  }
+}

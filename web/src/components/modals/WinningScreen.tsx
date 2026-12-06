@@ -2,7 +2,7 @@ import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useState } from "react";
 import { BsCheck, BsTwitterX } from "react-icons/bs";
 import { MdContentCopy } from "react-icons/md";
-import { site } from "../../brand/site";
+import { site } from "../../site";
 import { t } from "../../i18n";
 import { formatSeconds } from "../../lib/text";
 import { artistPath } from "../common/ArtistLink";

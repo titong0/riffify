@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { brandUI } from "../brand";
+import Hero from "../components/Hero";
 import Search from "../components/Search";
 import FavoritesSlider from "../components/common/FavoritesSlider";
 import { t } from "../i18n";
@@ -9,7 +9,6 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { Hero } = brandUI;
   return (
     <div>
       <title>{t.home.title}</title>

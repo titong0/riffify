@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Private API: only reachable through the `riffify` Pages project's service binding.
+  // Private API: only reachable through the `sacala` Pages project's service binding.
   "name": "riffify-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-20",

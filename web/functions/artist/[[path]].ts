@@ -1,5 +1,6 @@
 import { en } from "../../src/i18n/en";
 import { es } from "../../src/i18n/es";
+import { guessLang, readLangCookie } from "../../src/i18n/lang";
 
 interface Env {
   API: Fetcher;
@@ -17,7 +18,8 @@ const escape = (text: string) =>
  * Link previews for artist pages. WhatsApp, X and friends don't run
  * JavaScript, so the SPA's index.html is rewritten here with the artist's
  * name and a generated card (served by the API at /api/og/artist/...).
- * Both sites share this function; the brand comes from <html data-brand>.
+ * The language is the visitor's `lang` cookie, else a guess from
+ * Accept-Language; crawlers usually send neither and get Spanish.
  */
 export const onRequestGet: PagesFunction<Env> = async ({ request, env, next, params }) => {
   const response = await next();
@@ -38,12 +40,15 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, next, par
   if (!artist) return response;
   const { slug, name } = artist;
 
-  let brand: "riffify" | "sacala" = "riffify";
-  const copy = () => (brand === "sacala" ? es : en);
-  const title = () => copy().artist.pageTitle(name + (mode === "all" ? copy().artist.allSuffix : ""));
-  const description = () => copy().og.artistDescription(name);
+  const acceptLanguage = request.headers.get("accept-language");
+  const lang =
+    readLangCookie(request.headers.get("cookie") ?? "") ??
+    (acceptLanguage ? guessLang(acceptLanguage.split(",")) : "es");
+  const copy = lang === "en" ? en : es;
+  const title = () => copy.artist.pageTitle(name + (mode === "all" ? copy.artist.allSuffix : ""));
+  const description = () => copy.og.artistDescription(name);
   const pageUrl = `${origin}/artist/${encodeURIComponent(slug)}${mode === "all" ? "/all" : ""}`;
-  const image = () => `${origin}/api/og/artist/${encodeURIComponent(slug)}?brand=${brand}&mode=${mode}`;
+  const image = () => `${origin}/api/og/artist/${encodeURIComponent(slug)}?lang=${lang}&mode=${mode}`;
   const setContent = (value: () => string): HTMLRewriterElementContentHandlers => ({
     element: (el) => {
       el.setAttribute("content", value());
@@ -51,11 +56,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, next, par
   });
 
   return new HTMLRewriter()
-    .on("html", {
-      element: (el) => {
-        if (el.getAttribute("data-brand") === "sacala") brand = "sacala";
-      },
-    })
+    .on("html", { element: (el) => void el.setAttribute("lang", lang) })
     .on("title", { element: (el) => void el.setInnerContent(title()) })
     .on('meta[name="description"]', setContent(description))
     .on('meta[property="og:title"]', setContent(title))

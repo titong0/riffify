@@ -11,11 +11,13 @@ type ComboProps = {
   selected: SongOption | null;
   onSelect: (song: SongOption | null) => void;
   disabled?: boolean;
+  /** Highlight the first match, so Enter picks it (burst mode). */
+  highlightFirst?: boolean;
 };
 
 const MAX_VISIBLE = 50;
 
-const Combobox = ({ options, excludedIds, selected, onSelect, disabled }: ComboProps) => {
+const Combobox = ({ options, excludedIds, selected, onSelect, disabled, highlightFirst }: ComboProps) => {
   const [inputValue, setInputValue] = useState("");
   const anchorRef = useRef<HTMLDivElement>(null);
   const searchable = useMemo(() => options.map((song) => ({ song, folded: fold(song.title) })), [options]);
@@ -33,6 +35,13 @@ const Combobox = ({ options, excludedIds, selected, onSelect, disabled }: ComboP
       items,
       inputValue,
       selectedItem: selected,
+      ...(highlightFirst ? { defaultHighlightedIndex: 0 } : {}),
+      // With the first match always highlighted, leaving the input (Tab, the
+      // keyboard's "done") would pick it. Only Enter or a tap should.
+      stateReducer: (state, { type, changes }) =>
+        highlightFirst && type === useCombobox.stateChangeTypes.InputBlur
+          ? { ...changes, selectedItem: state.selectedItem, inputValue: state.inputValue }
+          : changes,
       itemToString: (song) => song?.title ?? "",
       onInputValueChange: ({ inputValue, type }) => {
         setInputValue(inputValue);

@@ -2,24 +2,13 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
-import { BRANDS, parseBrandId, type BrandConfig } from "./src/brand/config.ts";
-
-/**
- * One codebase, one build per brand: `BRAND=sacala vite build` writes dist/sacala.
- * `__BRAND__` becomes a constant, so each bundle only keeps its own copy and UI.
- */
-const brand = BRANDS[parseBrandId(process.env.BRAND)];
+import { site } from "./src/site.ts";
 
 export default defineConfig({
-  define: { __BRAND__: JSON.stringify(brand.id) },
-  // Separate dependency caches: Riffify and Sacala dev servers run side by side and
-  // would otherwise overwrite each other's pre-bundled deps ("Outdated Optimize Dep").
-  cacheDir: `node_modules/.vite/${brand.id}`,
-  plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), tailwindcss(), brandHtml(brand)],
-  build: { outDir: `dist/${brand.id}`, emptyOutDir: true },
+  plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), tailwindcss(), siteHtml()],
   server: {
-    // Riffify on 5190, Sacala on 5191 (5173 belongs to another project on this host).
-    port: brand.id === "sacala" ? 5191 : 5190,
+    // 5173 belongs to another project on this host.
+    port: 5190,
     strictPort: true,
     // In production `/api` goes through the Pages Function + service binding;
     // in dev, straight to `wrangler dev` of the API worker.
@@ -28,45 +17,37 @@ export default defineConfig({
 });
 
 /**
- * Fills index.html's <head> (title, Open Graph, icons, fonts) for the brand, and in production
- * builds adds the Cloudflare Web Analytics beacon so the dev servers don't count as visits.
+ * Fills index.html's <head> (title, Open Graph, icons, fonts), and in production
+ * builds adds the Cloudflare Web Analytics beacon so the dev server doesn't count as visits.
  */
-function brandHtml(brand: BrandConfig): Plugin {
+function siteHtml(): Plugin {
   const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  const sister = BRANDS[brand.sister.id];
   const head = [
-    `<title>${escape(brand.name)}</title>`,
-    `<meta name="description" content="${escape(brand.description)}" />`,
-    `<meta property="og:title" content="${escape(brand.ogTitle)}" />`,
-    `<meta property="og:description" content="${escape(brand.ogDescription)}" />`,
-    `<meta property="og:image" content="${brand.siteUrl}${brand.ogImage}" />`,
-    `<meta property="og:site_name" content="${escape(brand.name)}" />`,
+    `<title>${escape(site.name)}</title>`,
+    `<meta name="description" content="${escape(site.description)}" />`,
+    `<meta property="og:title" content="${escape(site.ogTitle)}" />`,
+    `<meta property="og:description" content="${escape(site.ogDescription)}" />`,
+    `<meta property="og:image" content="${site.url}${site.ogImage}" />`,
+    `<meta property="og:site_name" content="${escape(site.name)}" />`,
     `<meta property="og:type" content="website" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="theme-color" content="${brand.themeColor}" />`,
-    `<link rel="alternate" hreflang="${brand.locale}" href="${brand.siteUrl}/" />`,
-    `<link rel="alternate" hreflang="${sister.locale}" href="${sister.siteUrl}/" />`,
-    brand.icons.svg && `<link rel="icon" type="image/svg+xml" href="${brand.icons.svg}" />`,
-    brand.icons.png32 && `<link rel="icon" type="image/png" sizes="32x32" href="${brand.icons.png32}" />`,
-    brand.icons.png16 && `<link rel="icon" type="image/png" sizes="16x16" href="${brand.icons.png16}" />`,
-    brand.icons.apple && `<link rel="apple-touch-icon" sizes="180x180" href="${brand.icons.apple}" />`,
+    `<meta name="theme-color" content="${site.themeColor}" />`,
+    `<link rel="icon" type="image/svg+xml" href="${site.icons.svg}" />`,
+    `<link rel="apple-touch-icon" sizes="180x180" href="${site.icons.apple}" />`,
     `<link rel="preconnect" href="https://fonts.googleapis.com" />`,
     `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />`,
-    `<link rel="stylesheet" href="${brand.fontsHref}" />`,
-  ].filter(Boolean);
+    `<link rel="stylesheet" href="${site.fontsHref}" />`,
+  ];
 
   return {
-    name: "brand-html",
+    name: "site-html",
     transformIndexHtml(html, ctx) {
       const beacon = ctx.server
         ? []
         : [
-            `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${brand.analyticsToken}"}'></script>`,
+            `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${site.analyticsToken}"}'></script>`,
           ];
-      return html
-        .replace("%BRAND_ID%", brand.id)
-        .replace("%BRAND_LANG%", brand.locale)
-        .replace("<!-- brand-head -->", [...head, ...beacon].join("\n    "));
+      return html.replace("<!-- site-head -->", [...head, ...beacon].join("\n    "));
     },
   };
 }

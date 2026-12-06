@@ -13,9 +13,9 @@ export const en = {
     loading: "Loading…",
     tryAgain: "Try again",
   },
-  nav: { home: "Home", support: "Support Riffify" },
+  nav: { home: "Home", support: "Support Sacala" },
   home: {
-    title: "Riffify",
+    title: "Sacala",
     kicker: "Today's song",
     tagline: { before: "Play", word: "heardle", after: "for", any: "any", end: "artist you want!" },
   },
@@ -82,17 +82,32 @@ export const en = {
     ],
   },
   burst: {
-    pageTitle: (name: string) => `${name} burst · Riffify`,
+    pageTitle: (name: string) => `${name} burst · Sacala`,
     heading: "burst",
-    intro: "Random songs, one after another. How long can your streak get?",
+    intro: (songs: number) => `${songs} songs against the clock. How fast can you get them?`,
+    rules: (penalty: number) => [
+      "Each song plays by itself. You get 3 tries.",
+      `Every wrong guess and every pass adds ${penalty} seconds.`,
+      "Lowest time wins.",
+    ],
     daily: "Today's song",
-    streak: "Streak",
+    start: "Start",
+    getReady: "Getting the songs ready...",
+    song: (n: number, total: number) => `${n}/${total}`,
     best: "Best",
-    guessed: "Guessed",
-    next: "Next song",
-    won: "Got it!",
-    lost: "Missed this one",
-    picking: "Picking a song...",
+    time: "Time",
+    more: (seconds: string) => `More (+${seconds})`,
+    pass: "Pass",
+    passed: "Passed",
+    missed: "Missed",
+    onAttempt: (n: number) => `Got it on try ${n}`,
+    guessed: (n: number, total: number) => `${n} of ${total} guessed`,
+    newBest: "New best!",
+    again: "Another burst",
+    shareText: (artist: string, guessed: number, total: number, seconds: string) =>
+      guessed === total
+        ? `I got ${total} ${artist} songs in ${seconds} s on Sacala`
+        : `I got ${guessed} of ${total} ${artist} songs in ${seconds} s on Sacala`,
   },
   result: {
     won: "You won!",
@@ -107,7 +122,7 @@ export const en = {
     playAllHint: "Harder: any song can come up",
     /** `seconds` is how much audio was unlocked, already formatted ("0.5s"). */
     shareText: (artist: string, n: number, seconds: string, squares: string) =>
-      `I guessed today's ${artist} song in ${plural(n, "attempt", "attempts")} (${seconds}) on Riffify ${squares}`,
+      `I guessed today's ${artist} song in ${plural(n, "attempt", "attempts")} (${seconds}) on Sacala ${squares}`,
   },
   /** Link previews (WhatsApp, X…) for artist pages, filled in by a Pages Function. */
   og: {

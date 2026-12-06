@@ -3,3 +3,4 @@ packages:
   - web
   - tools/screenshots
   - tools/seed
+  - tools/old-domain-redirect

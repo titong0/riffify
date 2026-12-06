@@ -4,11 +4,11 @@ import type { CSSProperties } from "react";
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
 
-export type Brand = "riffify" | "sacala";
+export type Lang = "es" | "en";
 export type Mode = "top" | "all";
 
 export interface CardInput {
-  brand: Brand;
+  lang: Lang;
   mode: Mode;
   artistName: string;
   /** Artist photo as a data: URL (satori can't be trusted to fetch it). */
@@ -17,8 +17,8 @@ export interface CardInput {
 
 /** Text on the cards. Kept here (not in the web i18n) because only the image uses it. */
 const COPY = {
-  riffify: { kicker: "TODAY'S SONG", modes: { top: "TOP SONGS", all: "ALL SONGS" } },
-  sacala: { kicker: "LA CANCIÓN DE HOY", modes: { top: "HITS", all: "TODAS LAS CANCIONES" } },
+  es: { kicker: "LA CANCIÓN DE HOY", modes: { top: "HITS", all: "TODAS LAS CANCIONES" } },
+  en: { kicker: "TODAY'S SONG", modes: { top: "TOP SONGS", all: "ALL SONGS" } },
 } as const;
 
 /** Long names get smaller type so they fit in three lines at most. */
@@ -31,19 +31,15 @@ function nameSize(name: string): number {
 
 /** Share-preview image for an artist's game. No hint about today's song. */
 export function renderArtistCard(input: CardInput): Promise<Response> {
-  const copy = COPY[input.brand];
+  const copy = COPY[input.lang];
   const mode = copy.modes[input.mode];
-  const text = `${input.artistName}${copy.kicker}${mode}SACALARIFFIFY·`;
-  const props: CardProps = { artistName: input.artistName, picture: input.picture, brand: input.brand, kicker: copy.kicker, mode };
-  const card = input.brand === "sacala" ? <SacalaCard {...props} /> : <RiffifyCard {...props} />;
-  const fonts =
-    input.brand === "sacala"
-      ? [
-          new GoogleFont("Shippori Mincho", { weight: 800, text }),
-          new GoogleFont("Zen Kaku Gothic New", { weight: 500, text }),
-        ]
-      : [new GoogleFont("Libre Franklin", { weight: 700, text }), new GoogleFont("Libre Franklin", { weight: 500, text })];
-  return ImageResponse.async(card, {
+  const text = `${input.artistName}${copy.kicker}${mode}SACALA·`;
+  const props: CardProps = { artistName: input.artistName, picture: input.picture, lang: input.lang, kicker: copy.kicker, mode };
+  const fonts = [
+    new GoogleFont("Shippori Mincho", { weight: 800, text }),
+    new GoogleFont("Zen Kaku Gothic New", { weight: 500, text }),
+  ];
+  return ImageResponse.async(<SacalaCard {...props} />, {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
     fonts,
@@ -105,58 +101,6 @@ function SacalaCard({ artistName, picture, kicker, mode }: CardProps) {
             <div style={{ display: "flex", padding: "8px 22px", borderRadius: 9999, backgroundColor: ink, color: "#fffdf8", fontSize: 22, letterSpacing: 2 }}>
               {mode}
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function RiffifyCard({ artistName, picture, kicker, mode }: CardProps) {
-  return (
-    <div
-      style={{
-        ...fill,
-        alignItems: "center",
-        gap: 64,
-        padding: "0 90px",
-        backgroundImage: "linear-gradient(to bottom, #332b47, #155e75)",
-        color: "#f3f4f6",
-        fontFamily: "Libre Franklin",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          flexShrink: 0,
-          padding: 8,
-          borderRadius: 32,
-          backgroundImage: "linear-gradient(to right, #6366f1, #a855f7, #ec4899)",
-        }}
-      >
-        <Photo picture={picture} size={320} style={{ borderRadius: 26 }} />
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
-        <div style={{ display: "flex", fontSize: 24, fontWeight: 500, letterSpacing: 4, color: "#c4b5fd" }}>
-          {`RIFFIFY · ${kicker}`}
-        </div>
-        <div style={{ display: "flex", marginTop: 18, fontWeight: 700, fontSize: nameSize(artistName), lineHeight: 1.05 }}>
-          {artistName}
-        </div>
-        <div style={{ display: "flex", marginTop: 30 }}>
-          <div
-            style={{
-              display: "flex",
-              padding: "10px 26px",
-              borderRadius: 16,
-              border: "2px solid #000",
-              backgroundImage: "linear-gradient(to right, #6366f1, #a855f7, #ec4899)",
-              fontSize: 24,
-              fontWeight: 700,
-              letterSpacing: 2,
-            }}
-          >
-            {mode}
           </div>
         </div>
       </div>

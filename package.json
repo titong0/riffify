@@ -1,5 +1,5 @@
 {
-  "name": "riffify",
+  "name": "sacala",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.0.0",
@@ -8,7 +8,6 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "dev": "pnpm -r --parallel dev",
-    "dev:sacala": "BRAND=sacala pnpm -r --parallel dev",
     "shots": "pnpm --filter screenshots run shots",
     "seed": "pnpm --filter seed run seed",
     "deploy": "pnpm deploy:api && pnpm deploy:web",

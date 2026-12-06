@@ -1,59 +1,10 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. Components only use these semantic names (bg-surface, text-ink,
- * bg-accent…); each brand assigns them on <html data-brand="…">. The defaults
- * below are Riffify's dark purple look.
+ * Design tokens: paper, ink and red. Components only use these semantic names
+ * (bg-surface, text-ink, bg-accent…).
  */
 @theme {
-  --color-page: #171717;
-  --color-surface: #111827; /* nav, panels, dialogs */
-  --color-tab: #334155;
-  --color-tab-hover: #475569;
-  --color-field: #4b5563;
-  --color-hover: #1f2937;
-  --color-ink: #f3f4f6;
-  --color-muted: #d1d5db;
-  --color-faint: #9ca3af;
-  --color-line: #000;
-  --color-accent: #a855f7;
-  --color-on-accent: #fff;
-  --color-grad-1: #6366f1;
-  --color-grad-2: #a855f7;
-  --color-grad-3: #ec4899;
-  --color-locked: rgb(31 41 55 / 0.9);
-  --color-good: rgb(52 211 153 / 0.8);
-  --color-on-good: #000;
-  --color-bad: rgb(127 29 29 / 0.3);
-  --color-menu: #fff;
-  --color-on-menu: #000;
-  --color-menu-hi: #a7f3d0;
-  --color-overlay: rgb(0 0 0 / 0.8);
-  --color-notice: #fcd34d;
-  --color-on-notice: #111827;
-  --color-danger: #ef4444;
-
-  --radius-ui: 0.75rem;
-  --radius-box: 0.375rem;
-
-  --font-body: "Libre Franklin", sans-serif;
-  --font-display: "Libre Franklin", sans-serif;
-
-  --breakpoint-xs: 475px;
-  --animate-weigthen: weigthen 600ms cubic-bezier(0.33, 0.54, 0.65, 0.61) forwards;
-
-  @keyframes weigthen {
-    0% { width: 0; }
-    100% { width: 100%; }
-  }
-  @keyframes fade-in {
-    0% { opacity: 0; }
-    100% { opacity: 1; }
-  }
-}
-
-/* Sacala: paper, ink and red. */
-[data-brand="sacala"] {
   --color-page: #f7f3ea;
   --color-surface: #fffdf8;
   --color-tab: #efe8da;
@@ -86,6 +37,26 @@
 
   --font-body: "Zen Kaku Gothic New", sans-serif;
   --font-display: "Shippori Mincho", serif;
+
+  --breakpoint-xs: 475px;
+  --animate-weigthen: weigthen 600ms cubic-bezier(0.33, 0.54, 0.65, 0.61) forwards;
+
+  @keyframes weigthen {
+    0% { width: 0; }
+    100% { width: 100%; }
+  }
+  @keyframes fade-in {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  /* Burst mode's flashes: jump in, then fade away. */
+  @keyframes pop {
+    0% { opacity: 0; transform: scale(0.6); }
+    15% { opacity: 1; transform: scale(1.15); }
+    30% { transform: scale(1); }
+    80% { opacity: 1; }
+    100% { opacity: 0; }
+  }
 }
 
 @layer base {
@@ -108,19 +79,15 @@
     cursor: pointer;
   }
 
-  [data-brand="riffify"] body {
-    background-image: linear-gradient(to bottom, #332b47, #155e75);
-  }
-
   /* A faint rising sun behind the page and a band of seigaiha waves at the bottom. */
-  [data-brand="sacala"] body::before,
-  [data-brand="sacala"] body::after {
+  body::before,
+  body::after {
     content: "";
     position: fixed;
     z-index: -1;
     pointer-events: none;
   }
-  [data-brand="sacala"] body::before {
+  body::before {
     top: -18vmin;
     right: -18vmin;
     width: 60vmin;
@@ -129,7 +96,7 @@
     background: var(--color-accent);
     opacity: 0.07;
   }
-  [data-brand="sacala"] body::after {
+  body::after {
     inset: auto 0 0 0;
     height: 140px;
     background: url("/sacala/seigaiha.svg") repeat center bottom / 64px 32px;
@@ -140,10 +107,6 @@
 @layer components {
   .nav-bar {
     background-color: var(--color-surface);
-    box-shadow: var(--shadow-xl);
-  }
-  [data-brand="sacala"] .nav-bar {
-    box-shadow: none;
     border-bottom: 3px double var(--color-accent);
   }
 
@@ -151,8 +114,6 @@
   .panel {
     background-color: var(--color-surface);
     border-radius: var(--radius-box);
-  }
-  [data-brand="sacala"] .panel {
     border: 1px solid var(--color-line);
     border-top: 4px solid var(--color-accent);
     box-shadow: 6px 6px 0 rgb(28 26 23 / 0.08);
@@ -160,9 +121,6 @@
 
   /* Artist photo behind the game. */
   .artist-bg {
-    opacity: 0.22;
-  }
-  [data-brand="sacala"] .artist-bg {
     opacity: 0.2;
     filter: grayscale(1) contrast(1.2);
     mix-blend-mode: multiply;

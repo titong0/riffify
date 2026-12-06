@@ -1,18 +1,12 @@
-# Riffify / Sacala
+# Sacala
 
-Riffify is a web app for playing Heardle with any artist: every day (UTC) each artist gets a
-song, and you guess it from as little audio as possible. **Sacala** is the same game in Spanish,
-with its own name and a Japanese-inspired white and red look.
-
-| Site    | Language | URL                        |
-| ------- | -------- | -------------------------- |
-| Riffify | English  | https://riffify.pages.dev  |
-| Sacala  | Spanish  | https://sacala.pages.dev   |
-
-Both sites are built from the same code, call the same API and share the database, so an artist
-has the same song of the day on both.
+Sacala (https://sacala.pages.dev) is a web app for playing Heardle with any artist: every day
+(UTC) each artist gets a song, and you guess it from as little audio as possible. It has a
+Japanese-inspired white and red look and speaks Spanish and English.
 
 - **Top songs** or **ALL SONGS** mode per artist, for casual fans and try-hards.
+- **Burst**: 10 random songs against the clock, 3 tries each; wrong guesses and passed songs
+  add 7 seconds. Lowest time wins.
 - Guesses are checked on the server; the answer is only revealed when the game ends.
 - Favorites, recently played and per-artist stats live in `localStorage`.
 - Songs and 30-second previews come from the public Deezer API.
@@ -20,15 +14,17 @@ has the same song of the day on both.
 ## Architecture
 
 ```
-browser ──► Pages "riffify" (English build) ─┐
-browser ──► Pages "sacala"  (Spanish build) ─┤ functions/api/[[path]].ts
-                                             └─service binding──► Worker "riffify-api"
-                                                                  Hono + tRPC + Drizzle ──► D1 "riffify"
-                                                                                        └─► Deezer API
+browser ──► Pages "sacala" ── functions/api/[[path]].ts
+                              └─service binding──► Worker "riffify-api"
+                                                   Hono + tRPC + Drizzle ──► D1 "riffify"
+                                                                         └─► Deezer API
 ```
 
 The API Worker has no public URL (`workers_dev: false`); it is only reachable through the
-Pages projects, so each site and the API share one origin and need no CORS.
+Pages project, so the site and the API share one origin and need no CORS. The Worker and the
+database keep the project's original name (renaming them means new infrastructure and a data
+migration). The old English site, riffify.pages.dev, only redirects here
+(`tools/old-domain-redirect`).
 
 | Package | What                                                                                   |
 | ------- | -------------------------------------------------------------------------------------- |
@@ -59,23 +55,20 @@ Pages projects, so each site and the API share one origin and need no CORS.
 6. **Non-JSON stays outside tRPC:** the puzzle audio is a plain Hono route that proxies Deezer's
    preview (with Range support) without revealing which track it is.
 
-### Brands (one codebase, two sites)
+### Languages and look
 
-The brand is picked at build time: `BRAND=sacala vite build` writes `web/dist/sacala`.
-
-- `web/src/brand/config.ts`: name, language, URL, share image, icons and fonts per site. Vite
-  uses it to write each `index.html` `<head>`, so link previews (which don't run JavaScript)
-  come out in the right language.
 - `web/src/i18n/`: `en.ts` defines every UI string; `es.ts` must have the same keys (type-checked).
   Components use `t.section.key`.
+- The language is picked once when the app loads (`web/src/i18n/index.ts`) and kept in a `lang`
+  cookie: `?lang=` in the URL first, then the cookie, then a guess (Spanish if any of the
+  browser's languages is Spanish, English otherwise). The nav button switches it and reloads.
+- Link previews don't run JavaScript: the artist-page Pages Function reads the same cookie (or
+  `Accept-Language`) and writes the preview's title and card in that language. Without either,
+  previews are in Spanish.
+- `web/src/site.ts`: name, URL, share image, icons, fonts and share marks. Vite uses it to write
+  the `index.html` `<head>`.
 - `web/src/globals.css`: components only use semantic color tokens (`bg-surface`, `text-ink`,
-  `bg-accent`…). Riffify's dark purple values are the defaults; `[data-brand="sacala"]` overrides
-  them with paper, ink and red, and adds the background sun and seigaiha waves.
-- `web/src/brand/riffify.tsx`, `sacala.tsx`: the only brand-specific components (nav logo and
-  home header).
-- `__BRAND__` is a build-time constant, so each bundle contains only its own language and UI.
-- Progress, favorites and stats live in each site's `localStorage`, so they don't carry over
-  between the two domains.
+  `bg-accent`…), set to paper, ink and red, plus the background sun and seigaiha waves.
 
 ### Artist URLs
 
@@ -110,9 +103,8 @@ Requires Node and pnpm.
 ```sh
 pnpm install
 pnpm db:migrate:local   # create the local D1 tables
-pnpm dev                # API on 127.0.0.1:8787, Riffify on http://127.0.0.1:5190
-pnpm dev:sacala         # API on 127.0.0.1:8787, Sacala on http://127.0.0.1:5191
-pnpm test               # unit tests (api)
+pnpm dev                # API on 127.0.0.1:8787, site on http://127.0.0.1:5190
+pnpm test               # unit tests
 pnpm typecheck
 ```
 
@@ -129,7 +121,7 @@ waits until the import finishes.
 
 ```sh
 pnpm seed --dry-run                          # show which Deezer artist each name maps to
-pnpm seed --url https://riffify.pages.dev    # seed production (both sites share the database)
+pnpm seed --url https://sacala.pages.dev     # seed production
 pnpm seed --list argentina                   # or: rock, all (default)
 ```
 
@@ -142,12 +134,12 @@ committed).
 
 ```sh
 pnpm --filter api db:migrate:remote   # only when there are new migrations
-pnpm run deploy                       # API first, then builds and deploys both sites
+pnpm run deploy                       # API first, then builds and deploys the site
 ```
 
-`pnpm deploy:web` deploys only the two Pages projects (`riffify` and `sacala`). The API is deployed
-first so both sites keep working while they update; API changes must stay compatible with the
-sites that are still live.
+`pnpm deploy:web` deploys only the Pages project (`sacala`). The API is deployed first so the
+site keeps working while it updates; API changes must stay compatible with the site that is
+still live.
 
 ## License
 

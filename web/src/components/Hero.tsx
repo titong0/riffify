@@ -1,17 +1,5 @@
-import { HeardleExplanationDisplay } from "../components/modals/HeardleExplanation";
-import { es } from "../i18n/es";
-import type { BrandUI } from "./types";
-
-/** Red seal with an "S". */
-const Logo = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 40 40" role="img" aria-label="Sacala" className={className}>
-    <rect x="1" y="1" width="38" height="38" rx="5" fill="var(--color-accent)" />
-    <rect x="4" y="4" width="32" height="32" rx="3" fill="none" stroke="#fff" strokeWidth="1" opacity="0.85" />
-    <text x="20" y="29" fill="#fff" fontFamily="var(--font-display)" fontWeight="800" fontSize="26" textAnchor="middle">
-      S
-    </text>
-  </svg>
-);
+import { t } from "../i18n";
+import { HeardleExplanationDisplay } from "./modals/HeardleExplanation";
 
 /** A red record that doubles as a rising sun. */
 const Disc = () => (
@@ -26,14 +14,15 @@ const Disc = () => (
   </div>
 );
 
+/** Home page header. */
 const Hero = () => {
-  const { tagline } = es.home;
+  const { tagline } = t.home;
   return (
     <header className="flex flex-col items-center px-4 my-10 text-center">
       <Disc />
       <h1 className="mt-8 text-5xl font-extrabold tracking-[0.35em] pl-[0.35em] font-display">SACALA</h1>
       <p className="flex items-center gap-3 mt-2 text-xs tracking-[0.4em] uppercase text-accent before:h-px before:w-10 before:bg-accent after:h-px after:w-10 after:bg-accent">
-        {es.home.kicker}
+        {t.home.kicker}
       </p>
       <h2 className="mt-5 text-lg">
         {tagline.before}{" "}
@@ -49,4 +38,4 @@ const Hero = () => {
   );
 };
 
-export const sacala: BrandUI = { Logo, Hero };
+export default Hero;

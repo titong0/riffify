@@ -4,14 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "dev:sacala": "BRAND=sacala vite --host 127.0.0.1",
-    "build": "vite build && BRAND=sacala vite build && tsc -b",
-    "preview": "wrangler pages dev dist/riffify --port 8788",
+    "build": "vite build && tsc -b",
+    "preview": "wrangler pages dev dist --port 8788",
     "typecheck": "tsc -b",
     "test": "vitest run --passWithNoTests",
-    "deploy": "pnpm build && pnpm deploy:riffify && pnpm deploy:sacala",
-    "deploy:riffify": "wrangler pages deploy dist/riffify --project-name riffify --branch main",
-    "deploy:sacala": "wrangler pages deploy dist/sacala --project-name sacala --branch main"
+    "deploy": "pnpm build && wrangler pages deploy dist --project-name sacala --branch main"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.2.1",

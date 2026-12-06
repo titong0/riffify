@@ -10,7 +10,7 @@ type Vars = { Variables: { db: Db; deezer: DeezerClient } };
 
 const SlugSchema = z.string().trim().min(1).max(120);
 const CardQuerySchema = z.object({
-  brand: z.enum(["riffify", "sacala"]).catch("riffify"),
+  lang: z.enum(["es", "en"]).catch("es"),
   mode: z.enum(["top", "all"]).catch("top"),
 });
 
@@ -30,7 +30,7 @@ export const ogRoutes = new Hono<Vars>()
   .get("/og/artist/:slug", async (c) => {
     const slug = SlugSchema.safeParse(c.req.param("slug"));
     if (!slug.success) return c.notFound();
-    const { brand, mode } = CardQuerySchema.parse(c.req.query());
+    const { lang, mode } = CardQuerySchema.parse(c.req.query());
 
     // Rendering takes a few hundred ms of CPU; each card is rendered once per colo.
     const edgeCache = caches.default;
@@ -42,7 +42,7 @@ export const ogRoutes = new Hono<Vars>()
     if (!profile) return c.notFound();
     // Deezer serves the same photo in smaller sizes; 500px is plenty for a 300px circle.
     const picture = await toDataUrl(profile.pictureUrl.replace(/\/\d+x\d+-/, "/500x500-"));
-    const response = await renderArtistCard({ brand, mode, artistName: profile.name, picture });
+    const response = await renderArtistCard({ lang, mode, artistName: profile.name, picture });
     c.executionCtx.waitUntil(edgeCache.put(c.req.raw, response.clone()));
     return response;
   });

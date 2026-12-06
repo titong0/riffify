@@ -4,10 +4,10 @@
  * today's puzzle and wait until the catalog import finishes.
  *
  *   pnpm seed --dry-run                      # show which Deezer artist each name maps to
- *   pnpm seed --url https://riffify.pages.dev
+ *   pnpm seed --url https://sacala.pages.dev
  *   pnpm seed --list argentina --concurrency 2
  *
- * Default URL is the local Riffify dev server.
+ * Default URL is the local dev server.
  */
 import { createTRPCClient, httpLink } from "@trpc/client";
 import type { AppRouter } from "api/router";

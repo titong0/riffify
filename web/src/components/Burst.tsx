@@ -1,88 +1,301 @@
+import { useEffect, useState } from "react";
 import { AiOutlineLoading } from "react-icons/ai";
-import { useBurst } from "../game/useBurst";
-import { t } from "../i18n";
-import { errorMessage, type BurstSession } from "../lib/trpc";
+import { BsCheck, BsFillPlayFill, BsTwitterX } from "react-icons/bs";
+import { MdCheck, MdContentCopy, MdPause } from "react-icons/md";
+import { getVolume, setVolume, useBufferClip } from "../game/burstAudio";
+import { formatRunTime, runSeconds } from "../game/burstTime";
+import { useBurst, type Burst as BurstState, type BurstEvent, type BurstRound, type SongResult } from "../game/useBurst";
+import { locale, t } from "../i18n";
+import { formatSeconds } from "../lib/text";
+import { errorMessage, type BurstSession, type SongOption } from "../lib/trpc";
 import FailsDisplay from "./Game-thingies/FailsDisplay";
-import GameControls from "./Game-thingies/GameControls";
-import Player from "./Game-thingies/Player";
+import Combobox from "./Game-thingies/Combobox";
+import PlaytimeBar from "./Game-thingies/PlaytimeBar";
+import { VolumeSlider } from "./Game-thingies/VolumeSlider";
 import CTA from "./common/CTA";
 import StarButton from "./common/StarButton";
-import { Instructions } from "./modals/Instructions";
-import SongSnippet from "./modals/SongSnippet";
 
-/** Burst mode screen: score, then either the current round or its result and "next". */
+/** Burst mode screen: an intro, the timed run, then the run's summary. */
 const Burst = ({ session }: { session: BurstSession }) => {
   const burst = useBurst(session);
-  const { game, round, score } = burst;
-  const over = game.status !== "playing" && game.reveal;
-
   return (
     <div className="flex flex-col items-center w-full gap-4 mt-2 mb-8">
       <div className="w-full max-w-lg">
-        <p className="px-3 text-sm text-center text-muted">{t.burst.intro}</p>
-        <div className="flex items-center justify-between px-2 pt-2">
-          <Instructions />
-          <dl className="flex gap-4 text-sm" aria-live="polite">
-            <Stat label={t.burst.streak} value={score.streak} />
-            <Stat label={t.burst.best} value={burst.best} />
-            <Stat label={t.burst.guessed} value={`${score.won}/${score.played}`} />
-          </dl>
-          <StarButton artist={session.artist} />
-        </div>
-
-        {!round ? (
-          <div className="flex flex-col items-center gap-3 py-10">
-            {burst.roundError ? (
-              <>
-                <p className="text-danger">{errorMessage(burst.roundError)}</p>
-                <CTA className="px-6 py-2" onClick={() => void burst.next().catch(() => {})}>
-                  {t.common.tryAgain}
-                </CTA>
-              </>
-            ) : (
-              <>
-                <AiOutlineLoading size={30} className="animate-spin" aria-hidden />
-                <p>{t.burst.picking}</p>
-              </>
-            )}
-          </div>
-        ) : over ? (
-          <section className="flex flex-col gap-4 px-2 py-3 animate-[fade-in_300ms]">
-            <SongSnippet
-              // A fresh player per round, so the previous song never keeps playing.
-              key={round.roundId}
-              reveal={game.reveal!}
-              audioUrl={round.audioUrl}
-              title={<span className="text-2xl font-bold">{game.status === "won" ? t.burst.won : t.burst.lost}</span>}
-            />
-            <CTA autoFocus className="w-full p-3 text-lg" onClick={() => void burst.next().catch(() => {})}>
-              {t.burst.next}
-            </CTA>
-          </section>
+        {burst.phase === "intro" ? (
+          <Intro burst={burst} session={session} />
+        ) : burst.phase === "done" ? (
+          <Summary burst={burst} session={session} />
         ) : (
-          <>
-            <FailsDisplay attempts={game.attempts} maxAttempts={session.rules.maxAttempts} />
-            <section className="flex flex-col gap-3 py-2">
-              <Player
-                key={`player-${round.roundId}`}
-                src={round.audioUrl}
-                clipSeconds={session.rules.clipSeconds}
-                unlockedSeconds={game.unlockedSeconds}
-              />
-              <GameControls key={`controls-${round.roundId}`} game={game} options={session.options} />
-            </section>
-          </>
+          <Run burst={burst} session={session} />
         )}
       </div>
     </div>
   );
 };
 
-const Stat = ({ label, value }: { label: string; value: number | string }) => (
-  <div className="flex flex-col items-center leading-tight">
-    <dt className="text-xs text-muted">{label}</dt>
-    <dd className="font-bold tabular-nums">{value}</dd>
-  </div>
+type Props = { burst: BurstState; session: BurstSession };
+
+const Intro = ({ burst, session }: Props) => (
+  <section className="flex flex-col items-center gap-4 px-3 py-4 text-center animate-[fade-in_300ms]">
+    <p className="text-lg">{t.burst.intro(burst.rules.songs)}</p>
+    <ul className="flex flex-col gap-1 text-sm text-muted">
+      {t.burst.rules(burst.rules.penaltySeconds).map((rule) => (
+        <li key={rule}>{rule}</li>
+      ))}
+    </ul>
+    {burst.best !== null && (
+      <p className="text-sm">
+        {t.burst.best}: <b className="tabular-nums">{formatTime(burst.best / 1000, 2)} s</b>
+      </p>
+    )}
+    <CTA autoFocus className="w-full p-3 text-xl font-bold" onClick={burst.start}>
+      {t.burst.start}
+    </CTA>
+    <StarButton artist={session.artist} />
+  </section>
 );
+
+const Run = ({ burst, session }: Props) => {
+  const { round, rules, view } = burst;
+  return (
+    <>
+      <div className="flex items-baseline justify-between px-3 pb-1">
+        <span className="font-bold tabular-nums">{t.burst.song(Math.min(burst.results.length + 1, rules.songs), rules.songs)}</span>
+        <LiveClock burst={burst} />
+        <span className="text-sm tabular-nums text-muted">
+          {burst.best !== null && `${t.burst.best} ${formatTime(burst.best / 1000, 2)}`}
+        </span>
+      </div>
+      {/* Remounts per event so the animation replays. */}
+      <div className="relative h-8">{burst.event && <Flash key={burst.event.id} event={burst.event} />}</div>
+
+      {!round ? (
+        <div className="flex flex-col items-center gap-3 py-10">
+          {burst.roundError ? (
+            <>
+              <p className="text-danger">{errorMessage(burst.roundError)}</p>
+              <CTA className="px-6 py-2" onClick={burst.retry}>
+                {t.common.tryAgain}
+              </CTA>
+            </>
+          ) : (
+            <>
+              <AiOutlineLoading size={30} className="animate-spin" aria-hidden />
+              <p>{t.burst.getReady}</p>
+            </>
+          )}
+        </div>
+      ) : (
+        <>
+          <FailsDisplay attempts={burst.attempts} maxAttempts={rules.maxAttempts} />
+          <section className="flex flex-col gap-3 py-2">
+            <ClipPlayer key={round.roundId} round={round} clipSeconds={rules.clipSeconds} unlockedSeconds={view.unlockedSeconds} />
+            <Controls key={`controls-${round.roundId}`} burst={burst} options={session.options} />
+          </section>
+        </>
+      )}
+    </>
+  );
+};
+
+const ClipPlayer = ({
+  round,
+  clipSeconds,
+  unlockedSeconds,
+}: {
+  round: BurstRound;
+  clipSeconds: readonly number[];
+  unlockedSeconds: number;
+}) => {
+  const clip = useBufferClip(round.buffer, unlockedSeconds);
+  const [volume, setLocalVolume] = useState(getVolume);
+  return (
+    <div className="grid items-center w-full grid-cols-10 grid-rows-2 px-2 justify-items-center">
+      <PlaytimeBar clipSeconds={clipSeconds} unlockedSeconds={unlockedSeconds} position={clip.position} />
+      <button className="w-6 h-6" onClick={clip.toggle} aria-label={clip.playing ? t.game.pause : t.game.play}>
+        {clip.playing ? <MdPause size={30} /> : <BsFillPlayFill size={25} />}
+      </button>
+      <VolumeSlider
+        volume={volume}
+        setVolume={(v) => {
+          setVolume(v);
+          setLocalVolume(v);
+        }}
+      />
+    </div>
+  );
+};
+
+/** Picking a song from the list is the guess: no extra tap. */
+const Controls = ({ burst, options }: { burst: BurstState; options: SongOption[] }) => {
+  const [selected, setSelected] = useState<SongOption | null>(null);
+  const { view } = burst;
+
+  // Keyboards go straight to the song box; phones wait for a tap, so the keyboard doesn't cover the clip.
+  useEffect(() => {
+    if (window.matchMedia("(pointer: fine)").matches) document.getElementById("song-choose-input")?.focus();
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-2 px-2">
+      <Combobox
+        options={options}
+        excludedIds={view.guessedIds}
+        selected={selected}
+        onSelect={(song) => {
+          // A pick while the last one is being checked is dropped, not sent.
+          if (song && burst.pending) return;
+          setSelected(song);
+          if (song) void burst.guess(song).then(() => setSelected(null));
+        }}
+        highlightFirst
+      />
+      {burst.error ? <p className="text-sm text-danger">{errorMessage(burst.error)}</p> : null}
+      <div className="flex items-center justify-between w-full gap-2">
+        <button
+          className="px-3 py-2 border border-current rounded-box enabled:hover:bg-hover disabled:opacity-50"
+          disabled={!view.canSkip || burst.pending}
+          type="button"
+          onClick={burst.skip}
+        >
+          {view.canSkip && view.nextSkipSeconds
+            ? t.burst.more(formatSeconds(view.nextSkipSeconds - view.unlockedSeconds))
+            : t.game.noSkips}
+        </button>
+        <CTA className="px-6 py-2 w-fit" disabled={burst.pending} onClick={burst.pass}>
+          {burst.pending ? t.game.checking : t.burst.pass}
+        </CTA>
+      </div>
+    </div>
+  );
+};
+
+/** The run's time so far, penalties included, ticking on its own so the rest of the screen doesn't re-render. */
+const LiveClock = ({ burst }: { burst: BurstState }) => {
+  const done = runSeconds(burst.results) + burst.songPenalty;
+  const [, setFrame] = useState(0);
+  const { clock } = burst;
+  useEffect(() => {
+    let frame = requestAnimationFrame(function tick() {
+      setFrame((n) => n + 1);
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [clock]);
+  // Read at render time, so a new round never shows the last song's seconds twice.
+  return (
+    <span className="text-3xl font-bold tabular-nums" aria-label={t.burst.time}>
+      {formatTime(done + (burst.round ? clock.seconds() : 0), 1)}
+    </span>
+  );
+};
+
+/** What just happened, briefly, while play goes on. */
+const Flash = ({ event }: { event: BurstEvent }) => (
+  <p className="absolute inset-0 flex items-center justify-center gap-2 font-bold animate-[pop_1600ms_forwards] pointer-events-none">
+    {event.kind === "miss" ? (
+      <Penalty seconds={event.penalty} />
+    ) : event.result.outcome === "won" ? (
+      <span className="text-2xl text-ink">{formatTime(event.result.seconds, 2)} s</span>
+    ) : (
+      <span className="text-muted">
+        {event.result.outcome === "passed" ? t.burst.passed : t.burst.missed}
+        {event.result.reveal ? ` · ${event.result.reveal.title}` : ""}
+        {event.result.outcome === "passed" && <Penalty seconds={event.result.penalty} />}
+      </span>
+    )}
+  </p>
+);
+
+const Penalty = ({ seconds }: { seconds: number }) => <span className="ml-2 text-xl text-danger">+{seconds} s</span>;
+
+const Summary = ({ burst, session }: Props) => {
+  const time = runSeconds(burst.results);
+  const guessed = burst.results.filter((r) => r.outcome === "won").length;
+  const [copied, setCopied] = useState(false);
+  const artist = session.artist.name + (session.pool.mode === "all" ? t.artist.allSuffix : "");
+  const text = t.burst.shareText(artist, guessed, burst.results.length, formatTime(time, 2));
+  const url = location.origin + location.pathname;
+  return (
+    <section className="flex flex-col items-center gap-4 px-3 py-3 animate-[fade-in_300ms]">
+      <p className="text-sm text-muted">{t.burst.guessed(guessed, burst.results.length)}</p>
+      <p className="text-6xl font-bold tabular-nums animate-[fade-in_600ms]">{formatTime(time, 2)} s</p>
+      {burst.newBest ? (
+        <p className="font-bold text-accent">{t.burst.newBest}</p>
+      ) : (
+        burst.best !== null && (
+          <p className="text-sm">
+            {t.burst.best}: <b className="tabular-nums">{formatTime(burst.best / 1000, 2)} s</b>
+          </p>
+        )
+      )}
+      <div className="flex items-center gap-3">
+        <a
+          target="_blank"
+          rel="noreferrer"
+          href={`https://x.com/intent/post?${new URLSearchParams({ text, url })}`}
+          className="flex items-center gap-3 p-1 px-3 text-white bg-black border rounded-2xl"
+        >
+          {t.result.share} <BsTwitterX size={16} />
+        </a>
+        <button
+          aria-label={t.result.copy}
+          onClick={async () => {
+            await navigator.clipboard.writeText(`${text}\n${url}`);
+            setCopied(true);
+          }}
+          className="p-2 text-white bg-black rounded-2xl"
+        >
+          {copied ? <BsCheck size={20} /> : <MdContentCopy size={20} />}
+        </button>
+      </div>
+      <CTA autoFocus className="w-full p-3 text-lg font-bold" onClick={burst.start}>
+        {t.burst.again}
+      </CTA>
+      <ol className="flex flex-col w-full gap-1">
+        {burst.results.map((r) => (
+          <li key={r.roundId} className="flex items-center gap-3 p-1 border border-line/20">
+            {r.reveal ? (
+              <img className="object-cover size-10 rounded-box shrink-0" src={r.reveal.coverUrl} referrerPolicy="no-referrer" alt="" />
+            ) : (
+              <span className="size-10 shrink-0 bg-hover rounded-box" />
+            )}
+            <a
+              href={r.reveal?.deezerUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="flex-1 min-w-0 overflow-hidden whitespace-nowrap text-ellipsis"
+            >
+              {r.reveal?.title ?? "…"}
+            </a>
+            <SongLine result={r} />
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+};
+
+/** How a song went in the summary: its mark, its time and any penalty. */
+const SongLine = ({ result }: { result: SongResult }) => {
+  return (
+    <span className="flex items-center gap-2 text-sm tabular-nums shrink-0">
+      {result.outcome === "won" ? (
+        <span className="flex items-center text-ink" aria-label={t.burst.onAttempt(result.attempt)}>
+          <MdCheck size={18} aria-hidden />
+          {result.attempt > 1 && <sub>{result.attempt}</sub>}
+        </span>
+      ) : (
+        <span className="text-muted">{result.outcome === "lost" ? t.burst.missed : t.burst.passed}</span>
+      )}
+      <span>{formatTime(result.seconds, 2)} s</span>
+      {result.penalty > 0 && <span className="text-danger">+{result.penalty}</span>}
+    </span>
+  );
+};
+
+function formatTime(seconds: number, digits: 1 | 2) {
+  return formatRunTime(seconds, digits, locale);
+}
 
 export default Burst;

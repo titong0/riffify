@@ -81,15 +81,30 @@ export const es: Messages = {
   burst: {
     pageTitle: (name: string) => `${name} en ráfaga · Sacala`,
     heading: "en ráfaga",
-    intro: "Canciones al azar, una tras otra. ¿Hasta dónde llega tu racha?",
+    intro: (songs: number) => `${songs} canciones contra reloj. ¿Cuánto tardás en sacarlas?`,
+    rules: (penalty: number) => [
+      "Cada canción arranca sola. Tenés 3 intentos.",
+      `Cada error y cada canción pasada suman ${penalty} segundos.`,
+      "Gana el menor tiempo.",
+    ],
     daily: "Canción del día",
-    streak: "Racha",
-    best: "Mejor",
-    guessed: "Acertadas",
-    next: "Siguiente canción",
-    won: "¡La sacaste!",
-    lost: "Esta no salió",
-    picking: "Eligiendo una canción...",
+    start: "Arrancar",
+    getReady: "Preparando las canciones...",
+    song: (n: number, total: number) => `${n}/${total}`,
+    best: "Récord",
+    time: "Tiempo",
+    more: (seconds: string) => `Más (+${seconds})`,
+    pass: "Pasar",
+    passed: "Pasada",
+    missed: "Errada",
+    onAttempt: (n: number) => `La sacaste en el intento ${n}`,
+    guessed: (n: number, total: number) => `${n} de ${total} sacadas`,
+    newBest: "¡Nuevo récord!",
+    again: "Otra ráfaga",
+    shareText: (artist: string, guessed: number, total: number, seconds: string) =>
+      guessed === total
+        ? `Saqué ${total} canciones de ${artist} en ${seconds} s en Sacala`
+        : `Saqué ${guessed} de ${total} canciones de ${artist} en ${seconds} s en Sacala`,
   },
   result: {
     won: "¡La sacaste!",
