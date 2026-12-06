@@ -115,5 +115,8 @@ export function useBufferClip(buffer: AudioBuffer, limitSeconds: number) {
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, [stop]);
 
-  return { playing, position, toggle: playing ? stop : play };
+  // Asks the audio itself, so a key pressed right after another never acts on stale state.
+  const toggle = useCallback(() => (source.current ? stop() : play()), [play, stop]);
+
+  return { playing, position, toggle };
 }

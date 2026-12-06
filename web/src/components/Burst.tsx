@@ -111,10 +111,30 @@ const ClipPlayer = ({
 }) => {
   const clip = useBufferClip(round.buffer, unlockedSeconds);
   const [volume, setLocalVolume] = useState(getVolume);
+
+  // Alt+↑ (or Alt+W) plays or pauses, next to Alt+←/→ for more audio and pass.
+  const { toggle } = clip;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || (e.code !== "ArrowUp" && e.code !== "KeyW")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggle();
+    };
+    // Capture phase, ahead of the song box: downshift takes Alt+↑ as "pick the highlighted song".
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [toggle]);
   return (
     <div className="grid items-center w-full grid-cols-10 grid-rows-2 px-2 justify-items-center">
       <PlaytimeBar clipSeconds={clipSeconds} unlockedSeconds={unlockedSeconds} position={clip.position} />
-      <button className="w-6 h-6" onClick={clip.toggle} aria-label={clip.playing ? t.game.pause : t.game.play}>
+      <button
+        className="w-6 h-6"
+        onClick={clip.toggle}
+        aria-label={clip.playing ? t.game.pause : t.game.play}
+        aria-keyshortcuts="Alt+ArrowUp Alt+W"
+        title="Alt ↑"
+      >
         {clip.playing ? <MdPause size={30} /> : <BsFillPlayFill size={25} />}
       </button>
       <VolumeSlider
@@ -138,7 +158,7 @@ const Controls = ({ burst, options }: { burst: BurstState; options: SongOption[]
     if (window.matchMedia("(pointer: fine)").matches) document.getElementById("song-choose-input")?.focus();
   }, []);
 
-  // Alt+← (or Alt+A) for more audio, Alt+→ (or Alt+D) to pass. A and D cover keyboards without arrows.
+  // Alt+← (or Alt+A) for more audio, Alt+→ (or Alt+D) to pass. Letters cover keyboards without arrows.
   const { skip, pass } = burst;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -147,10 +167,12 @@ const Controls = ({ burst, options }: { burst: BurstState; options: SongOption[]
       if (!action) return;
       // Alt+← is also the browser's "back".
       e.preventDefault();
+      e.stopPropagation();
       action();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Capture phase, ahead of the song box: downshift takes Alt+↑ as "pick the highlighted song".
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [skip, pass]);
 
   return (
