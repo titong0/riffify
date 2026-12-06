@@ -126,24 +126,30 @@ const ClipPlayer = ({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [toggle]);
   return (
-    <div className="grid items-center w-full grid-cols-10 grid-rows-2 px-2 justify-items-center">
+    <div className="flex flex-col w-full gap-2 px-2">
       <PlaytimeBar clipSeconds={clipSeconds} unlockedSeconds={unlockedSeconds} position={clip.position} />
-      <button
-        className="w-6 h-6"
-        onClick={clip.toggle}
-        aria-label={clip.playing ? t.game.pause : t.game.play}
-        aria-keyshortcuts="Alt+ArrowUp Alt+I"
-        title="Alt ↑"
-      >
-        {clip.playing ? <MdPause size={30} /> : <BsFillPlayFill size={25} />}
-      </button>
-      <VolumeSlider
-        volume={volume}
-        setVolume={(v) => {
-          setVolume(v);
-          setLocalVolume(v);
-        }}
-      />
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          className="flex items-center gap-2 px-3 py-2 border border-current rounded-box hover:bg-hover"
+          onClick={clip.toggle}
+          aria-label={clip.playing ? t.game.pause : t.game.play}
+          aria-keyshortcuts="Alt+ArrowUp Alt+I"
+        >
+          {clip.playing ? <MdPause size={20} aria-hidden /> : <BsFillPlayFill size={20} aria-hidden />}
+          <Key>Alt ↑</Key>
+        </button>
+        {/* VolumeSlider lays itself out in grid columns 1 and 3. */}
+        <div className="grid items-center grid-cols-[auto_0.5rem_auto]">
+          <VolumeSlider
+            volume={volume}
+            setVolume={(v) => {
+              setVolume(v);
+              setLocalVolume(v);
+            }}
+          />
+        </div>
+      </div>
     </div>
   );
 };
