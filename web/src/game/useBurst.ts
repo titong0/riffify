@@ -15,6 +15,8 @@ export type SongResult = {
   attempt: number;
   /** On the clock. */
   seconds: number;
+  /** Wrong guesses on this song. */
+  misses: number;
   /** Added for passing. */
   penalty: number;
   /** Filled in a moment later for passed songs. */
@@ -138,6 +140,7 @@ export function useBurst(session: BurstSession) {
       outcome,
       attempt,
       seconds,
+      misses: attempts.filter((a) => a.type === "fail").length + (outcome === "lost" ? 1 : 0),
       penalty: songPenalty(outcome, rules.penaltySeconds),
       reveal,
     };

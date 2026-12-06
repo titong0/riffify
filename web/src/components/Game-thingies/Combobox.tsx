@@ -1,6 +1,6 @@
 import { useCombobox } from "downshift";
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { fold } from "../../lib/text";
+import { fold, matchRank } from "../../lib/text";
 import { t } from "../../i18n";
 import type { SongOption } from "../../lib/trpc";
 
@@ -23,8 +23,15 @@ const Combobox = ({ options, excludedIds, selected, onSelect, disabled, highligh
   const searchable = useMemo(() => options.map((song) => ({ song, folded: fold(song.title) })), [options]);
   const items = useMemo(() => {
     const query = fold(inputValue.trim());
-    return searchable
-      .filter(({ song, folded }) => !excludedIds.has(song.id) && (!query || folded.includes(query)))
+    const available = searchable.filter(({ song }) => !excludedIds.has(song.id));
+    if (!query) return available.slice(0, MAX_VISIBLE).map(({ song }) => song);
+    // Titles that start with the query first, then words that do, then the rest (sort is stable, so A-Z within each).
+    return available
+      .flatMap(({ song, folded }) => {
+        const rank = matchRank(folded, query);
+        return rank === null ? [] : [{ song, rank }];
+      })
+      .sort((a, b) => a.rank - b.rank)
       .slice(0, MAX_VISIBLE)
       .map(({ song }) => song);
   }, [searchable, excludedIds, inputValue]);

@@ -197,7 +197,10 @@ const Controls = ({ burst, options }: { burst: BurstState; options: SongOption[]
 
 /** Shortcut hint, only where there is a keyboard. */
 const Key = ({ children }: { children: string }) => (
-  <kbd className="hidden [@media(pointer:fine)]:inline text-[0.65rem] font-sans opacity-60" aria-hidden>
+  <kbd
+    className="hidden [@media(pointer:fine)]:inline-flex items-center self-center translate-y-px px-1 py-0.5 text-[0.65rem] leading-none font-sans border border-current rounded-sm opacity-50"
+    aria-hidden
+  >
     {children}
   </kbd>
 );
@@ -244,7 +247,8 @@ const Summary = ({ burst, session }: Props) => {
   const guessed = burst.results.filter((r) => r.outcome === "won").length;
   const [copied, setCopied] = useState(false);
   const artist = session.artist.name + (session.pool.mode === "all" ? t.artist.allSuffix : "");
-  const text = t.burst.shareText(artist, guessed, burst.results.length, formatTime(time, 2));
+  const misses = burst.results.reduce((sum, r) => sum + r.misses, 0);
+  const text = t.burst.shareText(artist, guessed, burst.results.length, formatTime(time, 2), misses);
   const url = location.origin + location.pathname;
   return (
     <section className="flex flex-col items-center gap-4 px-3 py-3 animate-[fade-in_300ms]">

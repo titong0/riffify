@@ -98,10 +98,10 @@ export const en = {
     onAttempt: (n: number) => `Got it on try ${n}`,
     newBest: "New best!",
     again: "Another burst",
-    shareText: (artist: string, guessed: number, total: number, seconds: string) =>
-      guessed === total
-        ? `I got ${total} ${artist} songs in ${seconds} s on Sacala burst mode`
-        : `I got ${guessed} of ${total} ${artist} songs in ${seconds} s on Sacala burst mode`,
+    shareText: (artist: string, guessed: number, total: number, seconds: string, misses: number) =>
+      `I got ${guessed === total ? total : `${guessed} of ${total}`} ${artist} songs in ${seconds} s ${
+        misses ? `with ${plural(misses, "miss", "misses")}` : "with no misses"
+      } on Sacala burst mode`,
   },
   result: {
     won: "You won!",

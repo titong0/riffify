@@ -95,10 +95,10 @@ export const es: Messages = {
     onAttempt: (n: number) => `La sacaste en el intento ${n}`,
     newBest: "¡Nuevo récord!",
     again: "Otra ráfaga",
-    shareText: (artist: string, guessed: number, total: number, seconds: string) =>
-      guessed === total
-        ? `Saqué ${total} canciones de ${artist} en ${seconds} s en Sacala modo ráfaga`
-        : `Saqué ${guessed} de ${total} canciones de ${artist} en ${seconds} s en Sacala modo ráfaga`,
+    shareText: (artist: string, guessed: number, total: number, seconds: string, misses: number) =>
+      `Saqué ${guessed === total ? total : `${guessed} de ${total}`} canciones de ${artist} en ${seconds} s ${
+        misses ? `con ${misses} ${misses === 1 ? "error" : "errores"}` : "sin errores"
+      } en Sacala modo ráfaga`,
   },
   result: {
     won: "¡La sacaste!",
