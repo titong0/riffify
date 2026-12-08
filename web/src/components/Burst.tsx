@@ -112,16 +112,18 @@ const ClipPlayer = ({
   const clip = useBufferClip(round.buffer, unlockedSeconds);
   const [volume, setLocalVolume] = useState(getVolume);
 
-  // Alt+↑ (or Alt+I) plays or pauses, next to Alt+←/→ for more audio and pass.
+  // Alt+1 plays or pauses (Alt+2 more audio, Alt+3 pass). Digits by position, so any layout works.
   const { toggle } = clip;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.altKey || e.ctrlKey || e.metaKey || (e.code !== "ArrowUp" && e.code !== "KeyI")) return;
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      // Downshift takes Alt+↑ as "pick the highlighted song": never let a stray one send a guess.
+      if (e.code !== "Digit1" && e.code !== "Numpad1" && e.code !== "ArrowUp") return;
       e.preventDefault();
       e.stopPropagation();
-      toggle();
+      if (e.code !== "ArrowUp") toggle();
     };
-    // Capture phase, ahead of the song box: downshift takes Alt+↑ as "pick the highlighted song".
+    // Capture phase, ahead of the song box.
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [toggle]);
@@ -134,10 +136,10 @@ const ClipPlayer = ({
           className="flex items-center gap-2 px-3 py-2 border border-current rounded-box hover:bg-hover"
           onClick={clip.toggle}
           aria-label={clip.playing ? t.game.pause : t.game.play}
-          aria-keyshortcuts="Alt+ArrowUp Alt+I"
+          aria-keyshortcuts="Alt+1"
         >
           {clip.playing ? <MdPause size={20} aria-hidden /> : <BsFillPlayFill size={20} aria-hidden />}
-          <Key>Alt ↑</Key>
+          <Key>Alt 1</Key>
         </button>
         {/* VolumeSlider lays itself out in grid columns 1 and 3. */}
         <div className="grid items-center grid-cols-[auto_0.5rem_auto]">
@@ -164,19 +166,18 @@ const Controls = ({ burst, options }: { burst: BurstState; options: SongOption[]
     if (window.matchMedia("(pointer: fine)").matches) document.getElementById("song-choose-input")?.focus();
   }, []);
 
-  // Alt+← (or Alt+J) for more audio, Alt+→ (or Alt+L) to pass. I, J and L cover keyboards without arrows (and avoid Alt+D, the address bar).
+  // Alt+2 for more audio, Alt+3 to pass.
   const { skip, pass } = burst;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey) return;
-      const action = e.code === "ArrowLeft" || e.code === "KeyJ" ? skip : e.code === "ArrowRight" || e.code === "KeyL" ? pass : null;
+      const digit = e.code.replace("Numpad", "Digit");
+      const action = digit === "Digit2" ? skip : digit === "Digit3" ? pass : null;
       if (!action) return;
-      // Alt+← is also the browser's "back".
       e.preventDefault();
       e.stopPropagation();
       action();
     };
-    // Capture phase, ahead of the song box: downshift takes Alt+↑ as "pick the highlighted song".
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [skip, pass]);
@@ -202,9 +203,9 @@ const Controls = ({ burst, options }: { burst: BurstState; options: SongOption[]
           disabled={!view.canSkip || burst.pending}
           type="button"
           onClick={burst.skip}
-          aria-keyshortcuts="Alt+ArrowLeft Alt+J"
+          aria-keyshortcuts="Alt+2"
         >
-          <Key>Alt ←</Key>
+          <Key>Alt 2</Key>
           {view.canSkip && view.nextSkipSeconds
             ? t.burst.more(formatSeconds(view.nextSkipSeconds - view.unlockedSeconds))
             : t.game.noSkips}
@@ -213,10 +214,10 @@ const Controls = ({ burst, options }: { burst: BurstState; options: SongOption[]
           className="flex items-center gap-2 px-6 py-2 w-fit"
           disabled={burst.pending}
           onClick={burst.pass}
-          aria-keyshortcuts="Alt+ArrowRight Alt+L"
+          aria-keyshortcuts="Alt+3"
         >
           {burst.pending ? t.game.checking : t.burst.pass}
-          <Key>Alt →</Key>
+          <Key>Alt 3</Key>
         </CTA>
       </div>
     </div>
